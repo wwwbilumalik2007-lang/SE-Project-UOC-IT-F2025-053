@@ -1,0 +1,50 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">Security & Transaction Audit Trail</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Every order, status change, COD collection, and admin decision is permanently recorded with user, IP, and timestamp.
+      </p>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>Log ID</th>
+          <th>Action</th>
+          <th>User</th>
+          <th>Entity</th>
+          <th>Entity ID</th>
+          <th>IP Address</th>
+          <th>Details</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% logs.forEach(l => { %>
+          <tr>
+            <td>#<%= l.id %></td>
+            <td><strong><%= l.action %></strong></td>
+            <td>
+              <%= l.user_name || 'System' %><br>
+              <small style="color: var(--text-muted);"><%= l.user_role || 'guest' %></small>
+            </td>
+            <td><%= l.entity_type %></td>
+            <td><%= l.entity_id || '-' %></td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);"><%= l.ip_address || 'local' %></td>
+            <td style="font-size: 0.75rem; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <code><%= typeof l.details === 'object' ? JSON.stringify(l.details) : l.details %></code>
+            </td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);"><%= new Date(l.created_at).toLocaleString() %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

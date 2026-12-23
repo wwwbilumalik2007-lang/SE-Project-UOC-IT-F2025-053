@@ -1,0 +1,254 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <%- include('../partials/market-home') %>
+
+  <% if (filters.q) { %>
+    <div style="background: #e8ede0; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1.25rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-size: 0.95rem;">
+        🔍 Showing search results for: "<strong><%= filters.q %></strong>"
+      </div>
+      <a href="/catalog" class="btn btn-secondary btn-sm">Clear Search ✕</a>
+    </div>
+  <% } %>
+
+  <% const ur = typeof currentLang !== 'undefined' && currentLang === 'ur';
+     const sortOptions = [
+       ['newest', ur ? 'تازہ ترین پہلے' : 'Newest First'],
+       ['price_low', ur ? 'قیمت: کم سے زیادہ' : 'Price: Low to High'],
+       ['price_high', ur ? 'قیمت: زیادہ سے کم' : 'Price: High to Low'],
+       ['rating', ur ? 'ریٹنگ' : 'Top Rated']
+     ];
+     const sortNow = filters.sort || 'newest';
+     const catNow = categories.find(c => filters.category == c.id);
+     const shopNow = shops.find(s => filters.shop == s.id);
+     const toggles = (filters.in_stock ? 1 : 0) + (filters.on_sale ? 1 : 0);
+     const priceOn = filters.min_price || filters.max_price;
+     const wished = new Set(typeof wishlistIds !== 'undefined' ? wishlistIds : []);
+     const canShop = !currentUser || currentUser.role === 'customer';
+     const rs = n => 'Rs. ' + Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+     const chev = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+  %>
+
+  <!-- Filter pills -->
+  <form action="/catalog" method="GET" class="sb-filters">
+    <input type="hidden" name="q" value="<%= filters.q || '' %>">
+
+    <details class="sb-pill">
+      <summary class="sb-round <%= toggles ? 'on' : '' %>" aria-label="<%= ur ? 'مزید فلٹر' : 'More filters' %>" title="<%= ur ? 'مزید فلٹر' : 'More filters' %>">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h9M18 8h3M3 16h3M12 16h9"/><circle cx="15" cy="8" r="2.6"/><circle cx="9" cy="16" r="2.6"/></svg>
+        <% if (toggles) { %><b><%= toggles %></b><% } %>
+      </summary>
+      <div class="sb-menu">
+        <label><input type="checkbox" name="in_stock" value="1" <%= filters.in_stock ? 'checked' : '' %> onchange="this.form.submit()"> <%= ur ? 'صرف دستیاب اسٹاک' : 'In stock only' %></label>
+        <label><input type="checkbox" name="on_sale" value="1" <%= filters.on_sale ? 'checked' : '' %> onchange="this.form.submit()"> <%= ur ? 'صرف میگا سیل ڈیلز' : 'Sale deals only' %></label>
+        <a href="/catalog<%= filters.q ? '?q=' + encodeURIComponent(filters.q) : '' %>"><%= ur ? 'فلٹر صاف کریں' : 'Clear all filters' %></a>
+      </div>
+    </details>
+
+    <details class="sb-pill">
+      <summary class="<%= filters.sort ? 'on' : '' %>"><%= ur ? 'ترتیب' : 'Sort' %><%= filters.sort ? ': ' + (sortOptions.find(o => o[0] === sortNow) || sortOptions[0])[1] : '' %> <%- chev %></summary>
+      <div class="sb-menu">
+        <% sortOptions.forEach(o => { %>
+          <label><input type="radio" name="sort" value="<%= o[0] %>" <%= sortNow === o[0] ? 'checked' : '' %> onchange="this.form.submit()"> <%= o[1] %></label>
+        <% }) %>
+      </div>
+    </details>
+
+    <details class="sb-pill">
+      <summary class="<%= catNow ? 'on' : '' %>"><%= catNow ? catNow.name : (ur ? 'اقسام' : 'Category') %> <%- chev %></summary>
+      <div class="sb-menu">
+        <label><input type="radio" name="category" value="" <%= catNow ? '' : 'checked' %> onchange="this.form.submit()"> <%= ur ? 'تمام اقسام' : 'All categories' %></label>
+        <% categories.forEach(c => { %>
+          <label><input type="radio" name="category" value="<%= c.id %>" <%= filters.category == c.id ? 'checked' : '' %> onchange="this.form.submit()"> <%= c.name %></label>
+        <% }) %>
+      </div>
+    </details>
+
+    <details class="sb-pill">
+      <summary class="<%= shopNow ? 'on' : '' %>"><%= shopNow ? shopNow.name : (ur ? 'دکان' : 'Shop') %> <%- chev %></summary>
+      <div class="sb-menu">
+        <label><input type="radio" name="shop" value="" <%= shopNow ? '' : 'checked' %> onchange="this.form.submit()"> <%= ur ? 'تمام دکانیں' : 'All shops' %></label>
+        <% shops.forEach(s => { %>
+          <label><input type="radio" name="shop" value="<%= s.id %>" <%= filters.shop == s.id ? 'checked' : '' %> onchange="this.form.submit()"> <%= s.name %></label>
+        <% }) %>
+      </div>
+    </details>
+
+    <details class="sb-pill">
+      <summary class="<%= priceOn ? 'on' : '' %>"><%= ur ? 'قیمت' : 'Price' %><%= priceOn ? ': ' + (filters.min_price || 0) + (filters.max_price ? '–' + filters.max_price : '+') : '' %> <%- chev %></summary>
+      <div class="sb-menu">
+        <div class="sb-range">
+          <input type="number" name="min_price" min="0" value="<%= filters.min_price || '' %>" class="form-control" placeholder="Min Rs.">
+          <input type="number" name="max_price" min="0" value="<%= filters.max_price || '' %>" class="form-control" placeholder="Max Rs.">
+        </div>
+        <button type="submit" class="sb-apply"><%= ur ? 'لاگو کریں' : 'Apply' %></button>
+      </div>
+    </details>
+  </form>
+
+  <!-- Result count + grid size -->
+  <div id="available_products_section" class="sb-results">
+    <span><%= products.length %> <%= ur ? 'نتائج' : (products.length === 1 ? 'result' : 'results') %></span>
+    <button type="button" id="sb_grid" aria-pressed="false" aria-label="<%= ur ? 'گرڈ سائز' : 'Change grid size' %>" title="<%= ur ? 'گرڈ سائز' : 'Change grid size' %>">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.500" height="7.500" rx="1.500"/><rect x="13.500" y="3" width="7.500" height="7.500" rx="1.500"/><rect x="3" y="13.500" width="7.500" height="7.500" rx="1.500"/><rect x="13.500" y="13.500" width="7.500" height="7.500" rx="1.500"/></svg>
+    </button>
+  </div>
+
+  <% if (products.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1rem;">
+      <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 1rem;">No products match your search or filter criteria.</p>
+      <a href="/catalog" class="btn btn-primary">Reset Filters</a>
+    </div>
+  <% } else { %>
+    <div class="card-grid sb-grid" id="sb_products">
+      <% products.forEach(p => { %>
+        <article class="product-card sb-card">
+          <div class="sb-media">
+            <a href="/products/<%= p.id %>" tabindex="-1" aria-hidden="true">
+              <img src="<%= (p.image_url && p.image_url !== '/images/product-default.png') ? p.image_url : '/images/product-default.svg' %>"
+                   onerror="this.onerror=null; this.src='/images/product-default.svg';"
+                   alt="" loading="lazy" decoding="async">
+            </a>
+
+            <% if (p.has_active_sale && p.active_sale_price) { %>
+              <span class="sb-off"><%= Math.round(((p.price - p.active_sale_price) / p.price) * 100) %>% <%= ur ? 'رعایت' : 'off' %></span>
+            <% } %>
+
+            <% if (canShop) { %>
+              <form action="/customer/wishlist/toggle" method="POST" class="sb-heart-form">
+                <input type="hidden" name="productId" value="<%= p.id %>">
+                <button type="submit" class="sb-heart" aria-pressed="<%= wished.has(p.id) %>" aria-label="<%= (ur ? 'پسندیدہ: ' : 'Save to wishlist: ') + p.name %>">
+                  <svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.600 4.600 0 0 1 12 6.800a4.600 4.600 0 0 1 8.500 2.500c0 6.200-8.500 11.200-8.500 11.200z"/></svg>
+                </button>
+              </form>
+            <% } %>
+
+            <% if (p.stock_qty <= 0) { %>
+              <span class="sb-soldout"><%= ur ? 'اسٹاک ختم' : 'Sold out' %></span>
+            <% } else if (canShop) { %>
+              <form action="/cart/add" method="POST" class="sb-add-form">
+                <input type="hidden" name="productId" value="<%= p.id %>">
+                <input type="hidden" name="quantity" value="1">
+                <button type="submit" class="sb-add" aria-label="<%= (ur ? 'کارٹ میں ڈالیں: ' : 'Add to cart: ') + p.name %>">
+                  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </form>
+            <% } %>
+          </div>
+
+          <h3><a href="/products/<%= p.id %>"><%= p.name %></a></h3>
+          <div class="sb-price <%= p.has_active_sale ? 'sale' : '' %>">
+            <strong><%= rs(p.display_price || p.price) %></strong>
+            <% if (p.has_active_sale && p.active_sale_price) { %><s><%= rs(p.price) %></s><% } %>
+          </div>
+          <div class="sb-meta">
+            <% if (p.review_count > 0) { %><span>★ <%= p.product_rating %> (<%= p.review_count %>)</span> · <% } %>
+            <span><%= p.shop_name %></span>
+            <% if (p.stock_qty > 0 && p.stock_qty <= (p.low_stock_threshold || 5)) { %>
+              · <em><%= ur ? 'صرف ' + p.stock_qty + ' باقی' : 'Only ' + p.stock_qty + ' left' %></em>
+            <% } %>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<script>
+  const saleInfo = <%- JSON.stringify(typeof saleInfo !== 'undefined' ? saleInfo : null) %>;
+  const isUrdu = <%= typeof currentLang !== 'undefined' && currentLang === 'ur' ? 'true' : 'false' %>;
+
+  function copyVoucherCode(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const codeEl = document.getElementById('event_voucher_code');
+    const code = codeEl ? codeEl.innerText.trim() : '';
+    if (!code) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        alert('Voucher code ' + code + ' copied to clipboard! Apply it at checkout for discount.');
+      }).catch(() => {
+        prompt('Copy your voucher code:', code);
+      });
+    } else {
+      prompt('Copy your voucher code:', code);
+    }
+  }
+
+  // Initialize sale countdown according to strict calendar rules
+  document.addEventListener('DOMContentLoaded', function() {
+    if (!saleInfo) return;
+
+    const banner = document.getElementById('sale_hero_banner');
+    const isAzadi = saleInfo.campaign && saleInfo.campaign.isAzadi;
+    const shouldThemeAzadi = isAzadi && (saleInfo.hasActiveSale || saleInfo.hasPreSale);
+
+    if (shouldThemeAzadi) {
+      document.documentElement.setAttribute('data-theme', 'azadi');
+      document.body.classList.add('theme-azadi');
+      if (banner) banner.classList.add('banner-azadi');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      document.body.classList.remove('theme-azadi');
+      if (banner) banner.classList.remove('banner-azadi');
+    }
+
+    const dEl = document.getElementById('cd_days');
+    const hEl = document.getElementById('cd_hours');
+    const mEl = document.getElementById('cd_mins');
+    const sEl = document.getElementById('cd_secs');
+    const headerLabel = document.getElementById('countdown_header_label');
+    const statusNote = document.getElementById('countdown_status_note');
+    const voucherBox = document.getElementById('sale_voucher_box');
+
+    // Rule 1: Voucher is strictly available ONLY during active sale
+    if (voucherBox) {
+      voucherBox.style.display = saleInfo.hasActiveSale ? 'inline-flex' : 'none';
+    }
+
+    // Rule 2: Outside 3-day pre-sale and 3-day active sale, counter sits strictly at 00:00:00:00
+    if (saleInfo.status === 'idle') {
+      if (dEl) dEl.innerText = '00';
+      if (hEl) hEl.innerText = '00';
+      if (mEl) mEl.innerText = '00';
+      if (sEl) sEl.innerText = '00';
+      if (headerLabel) {
+        headerLabel.innerText = isUrdu ? '⏳ میگا سیل کاؤنٹ ڈاؤن: 00:00:00:00' : 'SALE COUNTDOWN: STANDBY (00:00:00:00)';
+      }
+      if (statusNote) {
+        statusNote.innerText = isUrdu ? 'ℹ️ ابھی کوئی فعال سیل نہیں ہے۔ الٹی گنتی سیل سے ٹھیک 3 دن پہلے شروع ہوگی۔' : 'ℹ️ No active sale right now. Counter automatically runs exact 3 days before sale.';
+      }
+      return;
+    }
+
+    // Rule 3: Counter runs exact 3 days before start (to start) or exact 3 days during sale (to end)
+    const targetDate = saleInfo.status === 'active' ? new Date(saleInfo.end) : new Date(saleInfo.start);
+
+    function updateTick() {
+      const now = new Date();
+      let diff = targetDate.getTime() - now.getTime();
+
+      if (diff <= 0) {
+        diff = 0;
+        // If window ended, refresh to sync state
+        window.location.reload();
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+      if (dEl) dEl.innerText = String(days).padStart(2, '0');
+      if (hEl) hEl.innerText = String(hours).padStart(2, '0');
+      if (mEl) mEl.innerText = String(mins).padStart(2, '0');
+      if (sEl) sEl.innerText = String(secs).padStart(2, '0');
+    }
+
+    updateTick();
+    setInterval(updateTick, 1000);
+  });
+</script>
+
+<%- include('../layouts/footer') %>

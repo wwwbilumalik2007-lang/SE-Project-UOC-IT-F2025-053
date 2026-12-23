@@ -1,0 +1,64 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 650px; margin: 2rem auto;">
+  <div class="card" style="padding: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h2 style="font-size: 1.4rem;">Complete Payment for Order</h2>
+      <span class="badge badge-<%= order.status %>"><%= order.status.replace('_', ' ').toUpperCase() %></span>
+    </div>
+
+    <div style="background: var(--bg-body); padding: 1rem; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+        <span>Order Number:</span>
+        <strong><%= order.order_number %></strong>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+        <span>Store:</span>
+        <span><%= order.shop_name %></span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700; color: var(--primary); margin-top: 0.5rem; border-top: 1px dashed var(--border); padding-top: 0.5rem;">
+        <span>Total Amount Due:</span>
+        <span>Rs. <%= parseFloat(order.total_amount).toFixed(2) %></span>
+      </div>
+    </div>
+
+    <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+      Your cart has been preserved. Please select a payment method below to retry or switch:
+    </p>
+
+    <form action="/customer/orders/retry-payment" method="POST">
+      <input type="hidden" name="orderId" value="<%= order.id %>">
+
+      <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem;">
+        <% activeMethods.forEach(method => { %>
+          <% if (method.enabled) { %>
+            <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 0.85rem; display: flex; align-items: flex-start; gap: 0.75rem;">
+              <input type="radio" id="m_<%= method.key %>" name="paymentMethod" value="<%= method.key %>" <%= order.payment_method === method.key ? 'checked' : '' %> style="margin-top: 0.25rem;">
+              <label for="m_<%= method.key %>" style="flex: 1; cursor: pointer;">
+                <div style="display: flex; justify-content: space-between;">
+                  <strong><%= method.name %></strong>
+                  <span class="badge badge-in-stock"><%= method.badge %></span>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;"><%= method.description %></div>
+                <% if (method.key === 'store_wallet') { %>
+                  <div style="font-size: 0.8rem; font-weight: 600; color: <%= walletBalance >= parseFloat(order.total_amount) ? 'var(--success)' : 'var(--danger)' %>; margin-top: 0.2rem;">
+                    Available Wallet Balance: Rs. <%= walletBalance.toFixed(2) %>
+                    <% if (walletBalance < parseFloat(order.total_amount)) { %>
+                      (Insufficient - <a href="/customer/wallet">Top Up</a>)
+                    <% } %>
+                  </div>
+                <% } %>
+              </label>
+            </div>
+          <% } %>
+        <% }) %>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" style="padding: 0.85rem; font-size: 1rem;">
+        Continue with Selected Payment Method →
+      </button>
+    </form>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

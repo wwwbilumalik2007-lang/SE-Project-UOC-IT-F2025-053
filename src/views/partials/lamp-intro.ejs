@@ -1,0 +1,100 @@
+<% const lampUr = currentLang === 'ur'; %>
+<script>
+  /* Mobile only: show the lamp the first time the site opens in this browser tab.
+     Phones refresh pages after actions and often send no referrer, so after the
+     lamp has been used once it must not come back on every reload. */
+  (function () {
+    var mobile = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(navigator.userAgent) ||
+      (window.matchMedia && matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 900);
+    window.__lampMobile = mobile;
+    var seen = false;
+    try { seen = sessionStorage.getItem('lampSeen') === '1'; } catch (e) {}
+    if (mobile && seen) {
+      window.__lampSkip = true;
+      document.write('<style>#lamp_intro{display:none!important}</style>');
+    }
+  })();
+</script>
+<div id="lamp_intro" class="li" role="dialog" aria-modal="true" aria-label="<%= lampUr ? 'خوش آمدید' : 'Welcome' %>">
+  <div class="li-warm"></div>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&display=swap">
+  <div class="li-stage">
+  <svg class="li-svg" viewBox="0 0 960 1120" preserveAspectRatio="xMidYMid meet">
+    <defs>
+      <linearGradient id="li_shade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#15181f"/><stop offset=".38" stop-color="#43474f"/><stop offset=".7" stop-color="#1a1d26"/><stop offset="1" stop-color="#0c0e14"/>
+      </linearGradient>
+      <radialGradient id="li_inside" cx=".52" cy=".35" r=".65">
+        <stop offset="0" stop-color="#ffe6d4"/><stop offset=".55" stop-color="#ff9a5c"/><stop offset="1" stop-color="#d94a00"/>
+      </radialGradient>
+      <radialGradient id="li_glow">
+        <stop offset="0" stop-color="#fff0e4"/><stop offset=".3" stop-color="#ff9a5c" stop-opacity=".85"/><stop offset="1" stop-color="#f95c0b" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="li_beam" gradientUnits="userSpaceOnUse" x1="485" y1="440" x2="485" y2="1100">
+        <stop offset="0" stop-color="#ff9a5c" stop-opacity=".34"/><stop offset="1" stop-color="#ff9a5c" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="li_rod" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#14171f"/><stop offset=".5" stop-color="#565c6b"/><stop offset="1" stop-color="#10131a"/>
+      </linearGradient>
+      <radialGradient id="li_gold" cx=".4" cy=".35" r=".8">
+        <stop offset="0" stop-color="#ffb27d"/><stop offset=".6" stop-color="#f95c0b"/><stop offset="1" stop-color="#9a3412"/>
+      </radialGradient>
+      <filter id="li_soft" x="-60%" y="-200%" width="220%" height="500%"><feGaussianBlur stdDeviation="13"/></filter>
+      <filter id="li_blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    </defs>
+
+    <g class="li-on">
+      <path d="M345 440 L625 440 L1700 1100 L150 1100 Z" fill="url(#li_beam)" filter="url(#li_blur)"/>
+      <ellipse cx="560" cy="1010" rx="330" ry="70" fill="#f95c0b" opacity=".16" filter="url(#li_soft)"/>
+    </g>
+
+    <g class="li-lamp">
+      <ellipse cx="362" cy="1016" rx="205" ry="36" fill="#050505" opacity=".8" filter="url(#li_soft)"/>
+      <ellipse cx="355" cy="996" rx="163" ry="28" fill="#0f1118"/>
+      <ellipse cx="355" cy="988" rx="163" ry="27" fill="#232736" stroke="#596076" stroke-width="3"/>
+
+      <path d="M284 635 L377 440" stroke="#161922" stroke-width="13" stroke-linecap="round"/>
+      <path d="M282 634 L374 440" stroke="#4a505e" stroke-width="3"/>
+      <g transform="translate(284 635) rotate(-12)"><rect x="-18" y="0" width="36" height="345" rx="15" fill="url(#li_rod)"/><rect x="-3" y="20" width="6" height="305" fill="#0c0e13"/></g>
+
+      <g fill="url(#li_gold)"><circle cx="284" cy="635" r="32"/><circle cx="355" cy="972" r="36"/></g>
+      <g fill="#171a22"><circle cx="284" cy="635" r="11"/><circle cx="355" cy="972" r="13"/></g>
+
+      <ellipse cx="485" cy="445" rx="215" ry="140" fill="url(#li_glow)" opacity=".4" class="li-on"/>
+      <path d="M330 436 C330 310 395 214 485 214 C575 214 640 310 640 436 Z" fill="url(#li_shade)"/>
+      <path d="M372 330 C388 270 430 228 485 222" fill="none" stroke="#6b707b" stroke-width="5" stroke-linecap="round" opacity=".5"/>
+      <g>
+        <ellipse cx="485" cy="436" rx="157" ry="42" fill="#33271f" stroke="#8a4a2a" stroke-width="6"/>
+        <ellipse cx="485" cy="436" rx="155" ry="40" fill="url(#li_inside)" stroke="#ff9a5c" stroke-width="6" class="li-on"/>
+      </g>
+      <circle cx="485" cy="400" r="27" fill="#5a6472"/>
+      <g class="li-on">
+        <circle cx="485" cy="400" r="80" fill="url(#li_glow)"/>
+        <circle cx="485" cy="400" r="27" fill="#fff1e6"/>
+      </g>
+
+      <g class="li-cord">
+        <line id="li_line" x1="485" y1="436" x2="485" y2="645" stroke="#ffb27d" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="485" cy="436" r="8" fill="#7a3a1a"/>
+        <g id="li_knob" tabindex="0" role="button" aria-label="<%= lampUr ? 'بتی جلانے کے لیے ڈوری کھینچیں' : 'Pull the cord to turn on the lamp' %>">
+          <circle r="90" cx="485" cy="650" fill="transparent"/>
+          <circle cx="485" cy="650" r="45" fill="#d94a00" opacity=".55"/>
+          <circle cx="485" cy="650" r="27" fill="#f95c0b" opacity=".75"/>
+          <path d="M485 622 C492 645 501 648 499 660 C496 674 474 674 471 660 C469 648 478 645 485 622 Z" fill="url(#li_gold)"/>
+        </g>
+      </g>
+    </g>
+  </svg>
+  <blockquote class="li-quote">
+    <% if (lampUr) { %>
+      <p>آپ کے لیے بنایا گیا،<br><em>آپ ہی کا ہونے کے لیے۔</em></p>
+    <% } else { %>
+      <p>Made for you,<br>Designed to be <em>yours.</em></p>
+    <% } %>
+    <div class="li-brand"><%= t('brand_name') %></div>
+  </blockquote>
+  </div>
+  <p class="li-hint"><%= lampUr ? 'بتی جلانے کے لیے ڈوری نیچے کھینچیں' : 'Pull the cord down' %></p>
+</div>
+<noscript><style>#lamp_intro { display: none; }</style></noscript>
+<script src="/js/lamp-intro.js?v=7"></script>

@@ -1,0 +1,23 @@
+{
+  "name": "Shopping Wopping Online Superstore",
+  "short_name": "Shopping Wopping",
+  "description": "Shopping Wopping - Premium Multi-Vendor Online Marketplace & Superstore",
+  "start_url": "/catalog",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#5b6b4f",
+  "icons": [
+    {
+      "src": "/images/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/images/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

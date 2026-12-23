@@ -1,0 +1,174 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+        <span>💰</span> Payouts & Settlement Statements
+      </h1>
+      <p style="margin: 0.25rem 0 0 0; color: var(--text-muted); font-size: 0.95rem;">
+        Automatic 3-day hold window enforcement and net settlement calculation
+      </p>
+    </div>
+    <a href="/seller/dashboard" class="btn btn-secondary btn-sm">Seller Dashboard</a>
+  </div>
+
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div style="background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-weight: 500;">
+      ✓ <%= success %>
+    </div>
+  <% } %>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-weight: 500;">
+      ⚠️ <%= error %>
+    </div>
+  <% } %>
+
+  <!-- Summary Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
+    <div class="card" style="padding: 1.5rem; border-left: 4px solid #2e7d32;">
+      <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Net Settled</div>
+      <div style="font-size: 1.8rem; font-weight: 800; color: #2e7d32; margin-top: 0.25rem;">
+        Rs. <%= totalPaidOut %>
+      </div>
+      <small style="color: var(--text-muted);">Completed statements (negative means you paid the platform)</small>
+    </div>
+
+    <div class="card" style="padding: 1.5rem; border-left: 4px solid #f57c00;">
+      <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Pending Approval</div>
+      <div style="font-size: 1.8rem; font-weight: 800; color: #f57c00; margin-top: 0.25rem;">
+        Rs. <%= pendingApprovalAmount %>
+      </div>
+      <small style="color: var(--text-muted);">Statements awaiting settlement (negative means you owe)</small>
+    </div>
+
+    <div class="card" style="padding: 1.5rem; border-left: 4px solid #5b6b4f;">
+      <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Ready for Settlement</div>
+      <div style="font-size: 1.8rem; font-weight: 800; color: #5b6b4f; margin-top: 0.25rem;">
+        Rs. <%= unbilledEligibleAmount %>
+      </div>
+      <small style="color: var(--text-muted);"><%= eligibleOrders.length %> delivered orders cleared (>3 days)</small>
+    </div>
+  </div>
+
+  <!-- Generate Statement Action Banner -->
+  <div class="card" style="padding: 1.5rem; margin-bottom: 2rem; background: #f6f4ec; border: 1px solid #e2e5d8; border-radius: 8px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <h3 style="margin: 0 0 0.35rem 0; font-size: 1.15rem;">Generate New Payout Statement</h3>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">
+          Orders delivered more than 3 days ago are cleared of the return window and eligible for payout.
+        </p>
+      </div>
+      <form action="/seller/payouts/generate" method="POST" style="margin: 0;">
+        <button type="submit" class="btn btn-primary" <%= eligibleOrders.length === 0 ? 'disabled' : '' %> style="padding: 0.6rem 1.25rem; font-weight: 600;">
+          📄 Generate Statement (<%= eligibleOrders.length %> Orders)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payout Statements List -->
+  <div class="card" style="padding: 1.5rem; margin-bottom: 2rem; border-radius: 8px;">
+    <h2 style="font-size: 1.25rem; margin-top: 0; margin-bottom: 1rem;">Settlement Statements History</h2>
+    <% if (payouts.length === 0) { %>
+      <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+        No payout statements generated yet.
+      </div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="border-bottom: 2px solid #eee; text-align: left; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted);">
+              <th style="padding: 0.75rem 0.5rem;">Statement ID</th>
+              <th style="padding: 0.75rem 0.5rem;">Period</th>
+              <th style="padding: 0.75rem 0.5rem;">Sales + Delivery</th>
+              <th style="padding: 0.75rem 0.5rem;">Commission Deducted</th>
+              <th style="padding: 0.75rem 0.5rem;">COD Cash Held</th>
+              <th style="padding: 0.75rem 0.5rem;">Refunds</th>
+              <th style="padding: 0.75rem 0.5rem;">Net Payout</th>
+              <th style="padding: 0.75rem 0.5rem;">Status</th>
+              <th style="padding: 0.75rem 0.5rem;">Bank Reference</th>
+              <th style="padding: 0.75rem 0.5rem;">Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% payouts.forEach(p => { %>
+              <tr style="border-bottom: 1px solid #f0f0f0;">
+                <td style="padding: 0.75rem 0.5rem; font-weight: 700;">#STMT-<%= p.id %></td>
+                <td style="padding: 0.75rem 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                  <%= p.period_start %> to <%= p.period_end %>
+                </td>
+                <td style="padding: 0.75rem 0.5rem;">Rs. <%= parseFloat(p.gross_sales).toFixed(2) %></td>
+                <td style="padding: 0.75rem 0.5rem; color: #c62828;">-Rs. <%= parseFloat(p.commission_deducted).toFixed(2) %></td>
+                <td style="padding: 0.75rem 0.5rem;">Rs. <%= parseFloat(p.held_cod_cash).toFixed(2) %></td>
+                <td style="padding: 0.75rem 0.5rem;">Rs. <%= parseFloat(p.refunds_deducted).toFixed(2) %></td>
+                <td style="padding: 0.75rem 0.5rem; font-weight: 700; color: #2e7d32;">
+                  <% if (parseFloat(p.net_payout_amount) < 0) { %>Seller owes Rs. <%= Math.abs(parseFloat(p.net_payout_amount)).toFixed(2) %><% } else { %>Rs. <%= parseFloat(p.net_payout_amount).toFixed(2) %><% } %>
+                </td>
+                <td style="padding: 0.75rem 0.5rem;">
+                  <span class="badge" style="
+                    background: <%= p.status === 'paid' ? '#e8f5e9' : '#fff3e0' %>;
+                    color: <%= p.status === 'paid' ? '#2e7d32' : '#e65100' %>;
+                    font-size: 0.75rem; text-transform: uppercase;">
+                    <%= p.status.replace('_', ' ') %>
+                  </span>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; font-size: 0.85rem; font-family: monospace;">
+                  <%= p.bank_transfer_ref || 'Pending transfer' %>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                  <%= new Date(p.created_at).toLocaleDateString() %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Cleared Orders Pending Settlement -->
+  <div class="card" style="padding: 1.5rem; border-radius: 8px;">
+    <h3 style="font-size: 1.15rem; margin-top: 0; margin-bottom: 0.75rem;">
+      Orders Cleared for Next Settlement (<%= eligibleOrders.length %>)
+    </h3>
+    <% if (eligibleOrders.length === 0) { %>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">
+        No delivered orders are currently pending settlement. Orders enter this queue 3 days after delivery to protect against buyer return claims.
+      </p>
+    <% } else { %>
+      <div class="table-responsive">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="border-bottom: 2px solid #eee; text-align: left; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted);">
+              <th style="padding: 0.5rem;">Order #</th>
+              <th style="padding: 0.5rem;">Delivered At</th>
+              <th style="padding: 0.5rem;">Sales + Delivery</th>
+              <th style="padding: 0.5rem;">Commission</th>
+              <th style="padding: 0.5rem;">COD Cash Held</th>
+              <th style="padding: 0.5rem;">Refunds</th>
+              <th style="padding: 0.5rem;">Your Net</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% eligibleOrders.forEach(o => { %>
+              <tr style="border-bottom: 1px solid #f0f0f0; font-size: 0.9rem;">
+                <td style="padding: 0.5rem; font-weight: 600;"><%= o.order_number %></td>
+                <td style="padding: 0.5rem; color: var(--text-muted);"><%= new Date(o.delivered_at).toLocaleString() %></td>
+                <td style="padding: 0.5rem;">Rs. <%= o.sales_amount.toFixed(2) %></td>
+                <td style="padding: 0.5rem; color: #c62828;">-Rs. <%= o.commission_due.toFixed(2) %></td>
+                <td style="padding: 0.5rem;">-Rs. <%= o.cash_held.toFixed(2) %></td>
+                <td style="padding: 0.5rem;">-Rs. <%= o.refund_amount.toFixed(2) %></td>
+                <td style="padding: 0.5rem; font-weight: 700; color: #2e7d32;">Rs. <%= o.net_amount.toFixed(2) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

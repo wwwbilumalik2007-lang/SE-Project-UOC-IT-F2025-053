@@ -1,0 +1,140 @@
+<%- include('../layouts/header') %>
+<%
+  const fmt = (d) => new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const toLocalInput = (d) => { const x = new Date(d); const p = (n) => String(n).padStart(2, '0'); return x.getFullYear() + '-' + p(x.getMonth() + 1) + '-' + p(x.getDate()) + 'T' + p(x.getHours()) + ':' + p(x.getMinutes()); };
+  const stateInfo = {
+    live:     { label: 'LIVE NOW',  color: '#16a34a', bg: '#dcfce7' },
+    pre_sale: { label: 'COUNTDOWN', color: '#d97706', bg: '#fef3c7' },
+    upcoming: { label: 'UPCOMING',  color: '#2563eb', bg: '#dbeafe' },
+    ended:    { label: 'ENDED',     color: '#6b7280', bg: '#f3f4f6' },
+    off:      { label: 'OFF',       color: '#b91c1c', bg: '#fee2e2' }
+  };
+  const cur = campaigns.find(c => c.key === activeKey) || null;
+%>
+<style>
+  .sm-wrap{max-width:1250px;margin:1.5rem auto;padding:0 1rem}
+  .sm-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0 1.25rem}
+  .sm-tab{display:inline-flex;align-items:center;gap:.5rem;padding:.55rem 1rem;border-radius:999px;border:1px solid #f1d3b8;background:#fff;color:#7a3a10;font-weight:700;font-size:.9rem;text-decoration:none;transition:all .15s}
+  .sm-tab:hover{background:#fff3e8}
+  .sm-tab.on{color:#fff;background:linear-gradient(180deg,#ffb23a,#ff6a10);border-color:#ff8a00;box-shadow:0 4px 10px rgba(184,51,0,.3)}
+  .sm-dot{width:9px;height:9px;border-radius:50%;background:#bbb;display:inline-block}
+  .sm-dot.live{background:#16a34a;box-shadow:0 0 0 3px #bbf7d0}.sm-dot.pre_sale{background:#f59e0b}.sm-dot.upcoming{background:#3b82f6}.sm-dot.off{background:#ef4444}
+  .sm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem}
+  .sm-field label{display:block;font-size:.75rem;font-weight:700;text-transform:uppercase;color:#7b6a5a;margin-bottom:.3rem}
+  .sm-row{display:grid;grid-template-columns:1fr 150px 140px;gap:1rem;align-items:center;padding:.7rem .5rem;border-bottom:1px solid #f3ebe3}
+  .sm-row.removed{opacity:.55;background:#fafafa}
+  .sm-pill{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.72rem;font-weight:800}
+  .sm-switch{display:inline-flex;align-items:center;gap:.5rem;font-weight:700;cursor:pointer}
+  .sm-switch input{width:18px;height:18px;accent-color:#e8590c}
+  @media(max-width:700px){.sm-row{grid-template-columns:1fr;gap:.4rem}}
+</style>
+
+<div class="sm-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem">
+    <div>
+      <h1 style="margin:0">🔥 Sales Manager</h1>
+      <p style="margin:.25rem 0 0;color:var(--text-muted);font-size:.95rem">Only admin controls sales. Pick a sale, set the discount %, and add or remove categories. Prices update on the storefront straight away.</p>
+    </div>
+    <div style="display:flex;gap:.5rem;flex-wrap:wrap"><a href="/admin/progress" class="btn btn-secondary btn-sm">📈 Progress</a><form action="/admin/sales/sync?tab=<%= encodeURIComponent(activeKey) %>" method="POST"><button class="btn btn-secondary btn-sm" type="submit" title="Re-apply sale prices now">↻ Re-apply prices</button></form>
+      <% if (hiddenCount > 0) { %><form action="/admin/sales/restore-hidden" method="POST"><button class="btn btn-secondary btn-sm" type="submit">Restore removed sales (<%= hiddenCount %>)</button></form><% } %>
+    </div>
+  </div>
+
+  <% if (success) { %><div style="background:#e8f5e9;color:#2e7d32;border:1px solid #c8e6c9;border-radius:8px;padding:.75rem 1rem;margin-top:1rem;font-weight:600">✓ <%= success %></div><% } %>
+  <% if (error) { %><div style="background:#ffebee;color:#c62828;border:1px solid #ffcdd2;border-radius:8px;padding:.75rem 1rem;margin-top:1rem;font-weight:600">⚠️ <%= error %></div><% } %>
+
+  <!-- Tabs: every fixed calendar sale and custom campaign -->
+  <div class="sm-tabs">
+    <% campaigns.forEach(c => { %>
+      <a class="sm-tab <%= c.key === activeKey ? 'on' : '' %>" href="/admin/sales?tab=<%= encodeURIComponent(c.key) %>"><span class="sm-dot <%= c.state %>"></span><%= c.name %></a>
+    <% }) %>
+    <a class="sm-tab <%= activeKey === 'new' ? 'on' : '' %>" href="/admin/sales?tab=new">＋ New sale</a>
+  </div>
+
+  <% if (activeKey === 'new' || !cur) { %>
+    <!-- ========== Create a custom sale ========== -->
+    <div class="card" style="padding:1.5rem;border-radius:12px">
+      <h3 style="margin-top:0">＋ Create a new sale</h3>
+      <p style="color:var(--text-muted);font-size:.9rem;margin-top:0">For any sale you want at your own dates (e.g. Black Friday, Ramadan, Clearance). It starts with all categories included; remove the ones you don't want.</p>
+      <form action="/admin/sales/create" method="POST">
+        <div class="sm-grid">
+          <div class="sm-field"><label>Sale name *</label><input class="form-control" name="name" required placeholder="e.g. Black Friday Sale"></div>
+          <div class="sm-field"><label>Discount % (default) *</label><input class="form-control" type="number" name="default_percent" min="1" max="90" step="0.5" value="20" required></div>
+          <div class="sm-field"><label>Starts *</label><input class="form-control" type="datetime-local" name="start_time" required></div>
+          <div class="sm-field"><label>Ends *</label><input class="form-control" type="datetime-local" name="end_time" required></div>
+          <div class="sm-field"><label>Voucher code</label><input class="form-control" name="voucher_code" maxlength="40" placeholder="optional"></div>
+          <div class="sm-field"><label>Banner headline</label><input class="form-control" name="banner_text" maxlength="200" placeholder="optional, shown on the home banner"></div>
+        </div>
+        <button class="btn btn-primary" type="submit" style="margin-top:1.25rem">Create sale</button>
+      </form>
+    </div>
+  <% } else { const st = stateInfo[cur.state]; %>
+    <!-- ========== Edit one sale ========== -->
+    <form action="/admin/sales/<%= encodeURIComponent(cur.key) %>/save" method="POST" class="card" style="padding:1.5rem;border-radius:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem">
+        <div>
+          <h2 style="margin:0;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap"><%= cur.name %>
+            <span class="sm-pill" style="background:<%= st.bg %>;color:<%= st.color %>"><%= st.label %></span>
+            <span class="sm-pill" style="background:#f3f4f6;color:#555"><%= cur.kind === 'calendar' ? 'FIXED CALENDAR SALE' : 'CUSTOM SALE' %></span>
+          </h2>
+          <div style="color:var(--text-muted);font-size:.85rem;margin-top:.3rem">
+            <%= fmt(cur.start) %> → <%= fmt(cur.end) %>
+            <% if (cur.kind === 'calendar') { %> · <%= cur.dates_changed ? 'dates changed by admin for this run, then it repeats on its normal date' : 'repeats every year on this date' %><% } %>
+          </div>
+        </div>
+        <label class="sm-switch"><input type="checkbox" name="is_enabled" value="1" <%= cur.is_enabled ? 'checked' : '' %>> Sale switched on</label>
+      </div>
+
+      <div class="sm-grid" style="margin-bottom:1.25rem">
+        <div class="sm-field"><label>Sale name</label><input class="form-control" name="name" value="<%= cur.name %>" required></div>
+        <div class="sm-field"><label>Starts</label><input class="form-control" type="datetime-local" name="start_time" value="<%= toLocalInput(cur.start) %>" required></div>
+        <div class="sm-field"><label>Ends</label><input class="form-control" type="datetime-local" name="end_time" value="<%= toLocalInput(cur.end) %>" required></div>
+        <div class="sm-field"><label>Banner headline</label><input class="form-control" name="banner_text" maxlength="200" placeholder="<%= cur.kind === 'calendar' ? 'blank = default banner' : 'optional' %>" value="<%= cur.banner_text || '' %>"></div>
+        <div class="sm-field"><label>Default discount %</label><input class="form-control" type="number" name="default_percent" min="1" max="90" step="0.5" value="<%= cur.default_percent %>" required></div>
+        <div class="sm-field"><label>Voucher code</label><input class="form-control" name="voucher_code" maxlength="40" value="<%= cur.voucher_code || '' %>"></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem;margin:1.25rem 0 .25rem">
+        <h3 style="margin:0">Categories in this sale (<%= cur.included_count %> of <%= cur.categories.length %>)</h3>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button type="submit" class="btn btn-secondary btn-sm" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/all-categories/add">Include all</button>
+          <button type="submit" class="btn btn-secondary btn-sm" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/all-categories/remove" onclick="return confirm('Remove EVERY category from this sale? No product will be discounted by it.')">Remove all</button>
+        </div>
+      </div>
+      <p style="color:var(--text-muted);font-size:.8rem;margin:0 0 .5rem">Leave the % blank to use the default. Type a number to give that category its own discount. Use Remove to take a category out of this sale.</p>
+
+      <div class="sm-row" style="font-size:.72rem;font-weight:800;text-transform:uppercase;color:#7b6a5a"><div>Category</div><div>Discount %</div><div>Action</div></div>
+      <% cur.categories.forEach(cat => { %>
+        <div class="sm-row <%= cat.included ? '' : 'removed' %>">
+          <label class="sm-switch"><input type="checkbox" name="inc_<%= cat.id %>" value="1" <%= cat.included ? 'checked' : '' %>> <%= cat.name %>
+            <% if (!cat.included) { %><span class="sm-pill" style="background:#fee2e2;color:#b91c1c">removed</span><% } %></label>
+          <div><input class="form-control" type="number" min="1" max="90" step="0.5" name="pct_<%= cat.id %>" value="<%= cat.custom_percent !== null ? cat.custom_percent : '' %>" placeholder="<%= cur.default_percent %> (default)"></div>
+          <div>
+            <% if (cat.included) { %>
+              <button type="submit" class="btn btn-danger btn-sm" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/category/<%= cat.id %>/remove">Remove</button>
+            <% } else { %>
+              <button type="submit" class="btn btn-secondary btn-sm" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/category/<%= cat.id %>/add">Add back</button>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem">
+        <button class="btn btn-primary" type="submit">Save sale</button>
+        <button class="btn btn-secondary" type="submit" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/toggle"><%= cur.is_enabled ? 'Switch this sale OFF' : 'Switch this sale ON' %></button>
+        <% if (cur.state === 'live') { %>
+          <button class="btn btn-secondary" type="submit" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/end-now" onclick="return confirm('End this sale right now? Prices go back to normal immediately.')">End now</button>
+        <% } else { %>
+          <button class="btn btn-secondary" type="submit" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/start-now" onclick="return confirm('Start this sale right now? It keeps its normal length.')">Start now</button>
+        <% } %>
+        <button class="btn btn-secondary" type="submit" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/duplicate">Duplicate</button>
+        <% if (cur.kind === 'calendar') { %>
+          <button class="btn btn-secondary" type="submit" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/reset" onclick="return confirm('Reset name, banner, discount, voucher, dates and categories to the defaults?')">Reset to default</button>
+        <% } %>
+        <button class="btn btn-danger" type="submit" formaction="/admin/sales/<%= encodeURIComponent(cur.key) %>/delete" onclick="return confirm('<%= cur.kind === 'calendar' ? 'Remove this sale from the list? You can bring it back with Restore removed sales.' : 'Delete this sale permanently?' %>')">Delete sale</button>
+      </div>
+    </form>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

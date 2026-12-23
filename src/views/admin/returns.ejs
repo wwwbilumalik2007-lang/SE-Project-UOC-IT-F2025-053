@@ -1,0 +1,70 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">Return Requests & Disputes</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Review customer return requests requested within 3 days post-delivery. The seller arranges collection of returned items with the buyer.
+      </p>
+    </div>
+  </div>
+
+  <% if (returns.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1rem;">
+      <p style="color: var(--text-muted); font-size: 1.1rem;">No return requests submitted yet.</p>
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Store</th>
+            <th>Reason & Details</th>
+            <th>Total Amount</th>
+            <th>Decision Status</th>
+            <th>Requested Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% returns.forEach(r => { %>
+            <tr>
+              <td><strong><%= r.order_number %></strong></td>
+              <td><%= r.customer_name %></td>
+              <td><%= r.shop_name %></td>
+              <td>
+                <strong><%= r.reason %></strong><br>
+                <small style="color: var(--text-muted);"><%= r.details %></small>
+              </td>
+              <td style="font-weight: 700;">Rs. <%= parseFloat(r.total_amount).toFixed(2) %></td>
+              <td>
+                <span class="badge badge-<%= r.decision === 'approved' ? 'in-stock' : (r.decision === 'rejected' ? 'low-stock' : 'placed') %>">
+                  <%= r.decision.toUpperCase() %>
+                </span>
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-muted);"><%= new Date(r.created_at).toLocaleDateString() %></td>
+              <td>
+                <% if (r.decision === 'pending') { %>
+                  <form action="/admin/returns/<%= r.id %>/decision" method="POST" style="display: flex; flex-direction: column; gap: 0.35rem;">
+                    <input type="text" name="adminNotes" class="form-control" placeholder="Admin notes..." style="font-size: 0.75rem; padding: 0.2rem;" required>
+                    <div style="display: flex; gap: 0.25rem;">
+                      <button type="submit" name="decision" value="approved" class="btn btn-success btn-sm" style="flex: 1;">Approve</button>
+                      <button type="submit" name="decision" value="rejected" class="btn btn-danger btn-sm" style="flex: 1;">Reject</button>
+                    </div>
+                  </form>
+                <% } else { %>
+                  <small style="color: var(--text-muted);"><%= r.admin_notes || 'Decided' %></small>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

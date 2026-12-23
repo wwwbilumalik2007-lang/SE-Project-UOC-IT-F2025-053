@@ -1,0 +1,102 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div>
+      <a href="/seller/products" style="color: var(--text-muted); font-size: 0.9rem;">← Back to Products List</a>
+      <h1 style="font-size: 1.6rem; margin-top: 0.25rem;">Bulk Product Import & Export</h1>
+    </div>
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="/seller/products/bulk/template" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+        <span>📥</span> Download Sample Template
+      </a>
+      <a href="/seller/products/export/csv" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+        <span>📤</span> Export My Catalog (CSV)
+      </a>
+    </div>
+  </div>
+
+  <% if (typeof importResults !== 'undefined' && importResults) { %>
+    <div class="card" style="margin-bottom: 1.5rem; padding: 1.25rem;">
+      <h3>Import Summary</h3>
+      <div style="display: flex; gap: 1rem; margin: 1rem 0;">
+        <div style="background: #e8f5e9; border: 1px solid #c8e6c9; border-radius: 8px; padding: 1rem; flex: 1;">
+          <div style="font-size: 1.8rem; font-weight: 700; color: #2e7d32;"><%= importResults.importedCount %></div>
+          <div style="font-size: 0.85rem; color: #15803d;">Products Successfully Imported</div>
+        </div>
+        <div style="background: <%= importResults.failedCount > 0 ? '#fee2e2' : '#f6f4ec' %>; border: 1px solid <%= importResults.failedCount > 0 ? '#fecaca' : '#e2e5d8' %>; border-radius: 8px; padding: 1rem; flex: 1;">
+          <div style="font-size: 1.8rem; font-weight: 700; color: <%= importResults.failedCount > 0 ? '#b91c1c' : '#6a7261' %>;"><%= importResults.failedCount %></div>
+          <div style="font-size: 0.85rem; color: <%= importResults.failedCount > 0 ? '#991b1b' : '#6a7261' %>;">Rows with Validation Errors</div>
+        </div>
+      </div>
+
+      <% if (importResults.errors && importResults.errors.length > 0) { %>
+        <h4 style="color: #b91c1c; margin-bottom: 0.5rem;">Row-Level Error Details:</h4>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>CSV Row #</th>
+                <th>Product Name</th>
+                <th>Validation Error</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% importResults.errors.forEach(err => { %>
+                <tr>
+                  <td><strong>Row <%= err.rowNumber %></strong></td>
+                  <td><%= err.productName %></td>
+                  <td style="color: #b91c1c;"><%= err.errors.join('; ') %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+
+  <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 1.5rem;">
+    <!-- Upload Box -->
+    <div class="card" style="padding: 1.5rem;">
+      <h3 style="margin-top: 0; margin-bottom: 0.5rem;">Upload Products CSV File</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+        Upload a comma-separated values (.csv) file containing your product catalog. The system validates every row for accurate categories, positive pricing, and required fields.
+      </p>
+
+      <form action="/seller/products/bulk/upload" method="POST" enctype="multipart/form-data">
+        <div style="margin-bottom: 1.25rem;">
+          <label style="display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.35rem;">Select CSV File (.csv) *</label>
+          <input type="file" name="csv_file" accept=".csv,text/csv" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid #cbd2bc; border-radius: 6px;" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">
+          🚀 Upload & Bulk Import Products
+        </button>
+      </form>
+    </div>
+
+    <!-- Instructions / Guide -->
+    <div class="card" style="padding: 1.5rem; background: #f6f4ec;">
+      <h3 style="margin-top: 0; margin-bottom: 0.75rem; font-size: 1rem;">CSV Format Specification</h3>
+      <ul style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; padding-left: 1.2rem; margin: 0;">
+        <li><strong>name:</strong> Full product title (min 2 characters).</li>
+        <li><strong>category_id:</strong> ID of an active category (e.g. 1, 2, 3).</li>
+        <li><strong>price:</strong> Regular unit price in PKR (must be > 0).</li>
+        <li><strong>sale_price:</strong> Ignored. Sales are applied by the marketplace admin.</li>
+        <li><strong>stock_qty:</strong> Available warehouse inventory (>= 0).</li>
+        <li><strong>unit:</strong> kg, liter, piece, packet, etc.</li>
+        <li><strong>description:</strong> Product details & ingredients.</li>
+        <li><strong>image_url:</strong> Public URL or default image path.</li>
+      </ul>
+
+      <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #e2e5d8;">
+        <a href="/seller/products/bulk/template" style="font-weight: 600; color: var(--primary); font-size: 0.85rem; text-decoration: none;">
+          📥 Download Pre-Formatted CSV Template &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

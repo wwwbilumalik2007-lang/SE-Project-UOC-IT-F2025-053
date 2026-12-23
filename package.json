@@ -1,0 +1,36 @@
+{
+  "name": "shopping-wopping",
+  "version": "1.0.0",
+  "description": "Shopping Wopping — multi-vendor online marketplace",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "db:migrate": "node database/migrate.js",
+    "db:backup": "node database/backup.js",
+    "db:seed:products": "node database/seed_1000_products.js",
+    "test": "node tests/order-stock.test.js && node tests/auth-security.test.js && node tests/payment-idempotency.test.js && node tests/payment-expiry.test.js && node tests/wallet-integrity.test.js && node tests/commission-payout.test.js && node tests/coupon-loyalty.test.js && node tests/multishop-suborder.test.js && node tests/privacy-security-pwa.test.js",
+    "db:reset:products": "node database/reset_products_by_sellers.js"
+  },
+  "keywords": [
+    "marketplace",
+    "ecommerce",
+    "shopping-wopping",
+    "cod",
+    "node",
+    "mysql"
+  ],
+  "author": "Shopping Wopping",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.2.4",
+    "ejs": "^3.1.10",
+    "express": "^5.2.1",
+    "express-session": "^1.18.2",
+    "multer": "^2.1.1",
+    "mysql2": "^3.16.2",
+    "pdfkit": "^0.21.0",
+    "uuid": "^13.0.0"
+  }
+}

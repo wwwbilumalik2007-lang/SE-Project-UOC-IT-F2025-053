@@ -1,0 +1,21 @@
+<%- include('../layouts/header') %>
+<style>
+  .chat-guest { max-width: 520px; margin: 3rem auto; text-align: center; padding: 2.2rem 1.8rem; }
+  .chat-guest .cg-ic { width: 72px; height: 72px; margin: 0 auto 1.1rem; border-radius: 22px; display: grid; place-items: center; font-size: 2rem;
+    background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+  .chat-guest h1 { font-size: 1.6rem; margin-bottom: .5rem; }
+  .chat-guest p { color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.6; }
+  .chat-guest .cg-actions { display: grid; gap: .7rem; }
+</style>
+<div class="card chat-guest">
+  <div class="cg-ic" aria-hidden="true">💬</div>
+  <h1>Sign in to start chatting</h1>
+  <p>Chat with sellers about your orders and get help from the support team. You will come straight back here after signing in.</p>
+  <div class="cg-actions">
+    <a class="btn btn-primary" href="/auth/choose?mode=login&amp;redirect=%2Fchat">Sign in</a>
+    <a class="btn btn-secondary" href="/auth/choose?mode=register&amp;redirect=%2Fchat">Create an account</a>
+    <a href="/faqs">Read the FAQs</a>
+    <a href="/">Back to shopping</a>
+  </div>
+</div>
+<%- include('../layouts/footer') %>

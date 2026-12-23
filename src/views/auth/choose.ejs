@@ -1,0 +1,53 @@
+<%- include('../layouts/header') %>
+
+<%
+  var isSignUp = (mode === 'register');
+  var q = redirect ? '&redirect=' + encodeURIComponent(redirect) : '';
+%>
+<div class="auth-shell">
+  <aside class="auth-aside" aria-hidden="true">
+    <div class="auth-eyebrow">Shopping Wopping</div>
+    <div>
+      <div class="auth-headline"><%= isSignUp ? 'Join us as' : 'Who is' %><span><%= isSignUp ? 'a buyer or seller.' : 'signing in?' %></span></div>
+    </div>
+    <p class="auth-tagline">Local shops, honest prices and doorstep delivery across Chakwal.</p>
+  </aside>
+
+  <div class="auth-panel">
+    <div class="card">
+      <h2><%= isSignUp ? 'Create your account' : 'Choose how you sign in' %></h2>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+        <%= isSignUp ? 'Pick the kind of account you need. You can fill in your details on the next page.' : 'Pick your role and you will go straight to the right sign-in page.' %>
+      </p>
+
+      <% if (notice) { %>
+        <div class="role-notice <%= notice.type === 'error' ? 'is-error' : 'is-ok' %>" role="status"><%= notice.text %></div>
+      <% } %>
+
+      <div class="role-grid <%= roles.length === 2 ? 'role-grid-2' : '' %>">
+        <% roles.forEach(function (r) { %>
+          <a class="role-card" href="<%= isSignUp ? '/auth/register' : '/auth/login' %>?role=<%= r.key %><%= q %>">
+            <span class="role-card-icon" aria-hidden="true"><%= r.icon %></span>
+            <span class="role-card-title"><%= isSignUp ? r.signUp : r.label %></span>
+            <span class="role-card-text"><%= isSignUp ? r.signUpText : r.signIn %></span>
+          </a>
+        <% }) %>
+      </div>
+
+      <% if (isSignUp) { %>
+        <p class="role-foot">Admins are added by the platform manager, so they do not sign up here.</p>
+      <% } %>
+
+      <div class="role-links">
+        <% if (isSignUp) { %>
+          <span>Already have an account? <a href="/auth/choose?mode=login<%= q %>">Sign in</a></span>
+        <% } else { %>
+          <span>New here? <a href="/auth/choose?mode=register<%= q %>">Create an account</a></span>
+        <% } %>
+        <a href="/">Back to shop</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

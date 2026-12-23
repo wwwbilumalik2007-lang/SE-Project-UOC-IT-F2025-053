@@ -1,0 +1,624 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 680px; margin: 1.5rem auto;">
+  <div class="card" style="padding: 1.5rem;">
+    <h2 style="margin-bottom: 0.5rem;"><%= product && product.id ? 'Edit Product' : 'Add New Product Listing' %></h2>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+      Store: <strong><%= shop.name %></strong>
+    </p>
+
+    <form action="<%= product && product.id ? '/seller/products/' + product.id + '/edit' : '/seller/products/new' %>" method="POST" enctype="multipart/form-data" autocomplete="off">
+      <div class="form-group">
+        <label for="prod_title_box">Product Title *</label>
+        <!-- Visible box has no name/id of "name", so Chrome does not offer saved person names.
+             The hidden field below carries the real value to the server as "name". -->
+        <input type="text" id="prod_title_box" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="<%= product ? product.name : '' %>" class="form-control" placeholder="e.g. Special Desi Ghee Khasta Rewri (1 kg Tin)" required>
+        <input type="hidden" id="name" name="name" value="<%= product ? product.name : '' %>">
+        <script>
+          (function () {
+            var box = document.getElementById('prod_title_box'), real = document.getElementById('name');
+            function sync() { real.value = box.value; }
+            box.addEventListener('input', sync);
+            box.addEventListener('change', sync);
+            if (box.form) box.form.addEventListener('submit', sync);
+            sync();
+          })();
+        </script>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="form-group">
+          <label for="category_id">Category *</label>
+          <select id="category_id" name="category_id" class="form-control" required>
+            <option value="">Select Category</option>
+            <% categories.forEach(c => { %>
+              <option value="<%= c.id %>" <%= product && product.category_id == c.id ? 'selected' : '' %>><%= c.name %></option>
+            <% }) %>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="sku">SKU Code * (Unique)</label>
+          <input type="text" id="sku" name="sku" autocomplete="off" value="<%= product ? product.sku : '' %>" class="form-control" placeholder="e.g. RWR-1001" required>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="form-group">
+          <label for="price">Regular Price (PKR) *</label>
+          <input type="number" step="0.01" min="1" id="price" name="price" value="<%= product ? product.price : '' %>" class="form-control" placeholder="850.00" required>
+        </div>
+
+        <div class="form-group">
+          <label>Sale Price</label>
+          <div class="form-control" style="background:#fff6ee;color:#8a5a2b;font-size:.85rem;">Sales are managed by the marketplace admin (campaigns like 12.12, 11.11, Eid). Your regular price is used until a campaign includes your category.</div>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="form-group">
+          <label for="stock_qty"><%= product && product.id ? 'Stock Quantity *' : 'Initial Stock Quantity *' %></label>
+          <input type="number" min="0" id="stock_qty" name="stock_qty" value="<%= product ? product.stock_qty : '25' %>" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="low_stock_threshold">Low-Stock Alert Level</label>
+          <input type="number" min="1" id="low_stock_threshold" name="low_stock_threshold" value="<%= product ? product.low_stock_threshold : '5' %>" class="form-control" required>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Detailed Description</label>
+        <textarea id="description" name="description" rows="3" class="form-control" placeholder="Ingredients, features, package contents..."><%= product ? product.description : '' %></textarea>
+      </div>
+
+      <!-- Manual Product Picture Selection & Upload (FR-12, NFR-24) -->
+      <div id="picture_section" class="form-group" style="background: var(--bg-body); border: 2px solid var(--border); border-radius: 10px; padding: 1.25rem; margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+          <div>
+            <label style="font-size: 1rem; font-weight: 700; color: var(--primary); margin: 0; display: flex; align-items: center; gap: 0.4rem;">
+              📸 Product Picture (Manual Selection)
+            </label>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">
+              Choose from 26 real studio-lit photos, upload a picture from your device, or paste an image link.
+            </p>
+          </div>
+          
+          <span id="current_source_badge" class="badge" style="background: #e2e5d8; color: #3a4033; font-size: 0.75rem;">
+            <%= product && product.image_url ? 'Active Picture Assigned' : 'No Picture Selected' %>
+          </span>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <div style="display: flex; gap: 0.4rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-sm pic-tab-btn" id="tab_btn_gallery" onclick="switchPictureTab('gallery')" style="background: var(--primary); color: #fff; font-weight: 700;">
+            🖼️ Select from Studio Gallery (26 Presets)
+          </button>
+          <button type="button" class="btn btn-sm pic-tab-btn" id="tab_btn_upload" onclick="switchPictureTab('upload')" style="background: #e2e5d8; color: #2a2f25; font-weight: 600;">
+            📁 Upload from Device
+          </button>
+          <button type="button" class="btn btn-sm pic-tab-btn" id="tab_btn_url" onclick="switchPictureTab('url')" style="background: #e2e5d8; color: #2a2f25; font-weight: 600;">
+            🔗 Web Image URL
+          </button>
+        </div>
+
+        <!-- 1. TAB: STUDIO GALLERY (Manual Grid Selection) -->
+        <div id="tab_content_gallery">
+          <!-- Category Filter Pills -->
+          <div style="display: flex; gap: 0.35rem; margin-bottom: 0.75rem; overflow-x: auto; padding-bottom: 0.4rem; -webkit-overflow-scrolling: touch;">
+            <button type="button" class="cat-pill active" onclick="filterGallery('all', this)">All (26)</button>
+            <button type="button" class="cat-pill" onclick="filterGallery('bike', this)">🏍️ Bike Parts (4)</button>
+            <button type="button" class="cat-pill" onclick="filterGallery('tech', this)">📱 Tech & Mobiles (3)</button>
+            <button type="button" class="cat-pill" onclick="filterGallery('decor', this)">🏠 Home Decor (4)</button>
+            <button type="button" class="cat-pill" onclick="filterGallery('kitchen', this)">🍳 Kitchen (3)</button>
+            <button type="button" class="cat-pill" onclick="filterGallery('beauty', this)">💄 Cosmetics (3)</button>
+            <button type="button" class="cat-pill" onclick="filterGallery('baby', this)">👶 Baby Care (3)</button>
+            <button type="button" class="cat-pill" onclick="filterGallery('sweets', this)">🍬 Sweets & Food (6)</button>
+          </div>
+
+          <!-- Gallery Scrollable Grid -->
+          <div id="gallery_grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.6rem; max-height: 290px; overflow-y: auto; padding: 0.6rem; background: #ffffff; border: 1px solid var(--border); border-radius: 8px;">
+            <!-- Rendered by JS or static list -->
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.4rem; display: flex; justify-content: space-between;">
+            <span>💡 Click any picture to select it immediately.</span>
+            <span id="gallery_counter" style="font-weight: 600;">Showing 26 pictures</span>
+          </div>
+        </div>
+
+        <!-- 2. TAB: UPLOAD FILE FROM DEVICE -->
+        <div id="tab_content_upload" style="display: none;">
+          <div id="drop_zone" style="border: 2px dashed #8a9380; border-radius: 8px; padding: 1.75rem 1rem; text-align: center; background: #ffffff; cursor: pointer; transition: all 0.2s;" onclick="document.getElementById('image_file_input').click()">
+            <div style="font-size: 2.2rem; margin-bottom: 0.35rem;">📁</div>
+            <div style="font-weight: 700; color: var(--primary); font-size: 0.95rem; margin-bottom: 0.2rem;">Click to Browse or Drag & Drop Picture Here</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem;">Supports JPG, PNG, WEBP, GIF up to 5 MB</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); document.getElementById('image_file_input').click()">
+              Choose Picture from Device
+            </button>
+            <input type="file" id="image_file_input" name="image" class="form-control" accept="image/*" style="display: none;" onchange="handleDeviceFileSelected(this)">
+          </div>
+          <div id="upload_file_info" style="display: none; margin-top: 0.5rem; font-size: 0.85rem; color: #166534; background: #f0fdf4; padding: 0.5rem 0.75rem; border-radius: 6px; border: 1px solid #bbf7d0; display: flex; justify-content: space-between; align-items: center;">
+            <span id="upload_file_name"></span>
+            <button type="button" style="background: none; border: none; color: #d63f26; cursor: pointer; font-size: 0.8rem; font-weight: 700;" onclick="clearUploadedFile()">✕ Remove</button>
+          </div>
+        </div>
+
+        <!-- 3. TAB: DIRECT URL -->
+        <div id="tab_content_url" style="display: none;">
+          <label for="image_url" style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem; display: block;">Image Web URL</label>
+          <input type="text" id="image_url" name="image_url" value="<%= product && product.image_url ? product.image_url : '' %>" class="form-control" placeholder="https://example.com/product-photo.jpg or /images/products/..." oninput="handleUrlInput(this.value)">
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.35rem;">
+            Paste any direct image URL. Live preview will automatically update below.
+          </div>
+        </div>
+
+        <!-- Selected Picture Live Preview Card -->
+        <div id="selected_preview_box" style="margin-top: 1rem; background: #ffffff; border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; display: flex; align-items: center; gap: 1rem;">
+          <div style="position: relative; width: 80px; height: 80px; border-radius: 6px; overflow: hidden; background: #f6f4ec; border: 1px solid #cbd2bc; flex-shrink: 0;">
+            <img id="product_image_preview" 
+                 src="<%= product && product.image_url ? product.image_url : '/images/product-default.svg' %>" 
+                 onerror="this.onerror=null; this.src='/images/product-default.svg';" 
+                 alt="Selected Preview" 
+                 style="width: 100%; height: 100%; object-fit: cover;">
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 0.2rem;">SELECTED PRODUCT PICTURE</div>
+            <div id="preview_label" style="font-size: 0.9rem; font-weight: 700; color: #2a2f25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              <%= product && product.image_url ? product.image_url.split('/').pop() : 'No custom picture selected' %>
+            </div>
+            <div id="preview_subtext" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">
+              <%= product && product.image_url ? 'Will be saved with this product listing.' : 'Choose from studio gallery or upload a picture.' %>
+            </div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetPictureSelection()" title="Clear and choose again" style="padding: 0.35rem 0.65rem; font-size: 0.8rem;">
+              ✕ Clear
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <% if (product && product.id) { %>
+        <div style="margin-bottom: 1rem;">
+          <input type="checkbox" id="is_active" name="is_active" value="1" <%= product.is_active ? 'checked' : '' %>>
+          <label for="is_active" style="font-size: 0.85rem; cursor: pointer;">Product is active and visible in catalog</label>
+        </div>
+      <% } %>
+
+      <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+        <a href="/seller/products" class="btn btn-secondary" style="flex: 1;">Cancel</a>
+        <button type="submit" class="btn btn-primary" style="flex: 2;">Save Product</button>
+      </div>
+    </form>
+  </div>
+
+  <% if (product && product.id) { %>
+    <!-- Product Variants Card (FR-59) -->
+    <div class="card" style="padding: 1.5rem; margin-top: 1.5rem;">
+      <h3 style="margin-top: 0; margin-bottom: 0.5rem; color: var(--primary);">Product Variants & Pack Sizes</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+        Add size, weight, color, or unit options with individual SKU codes, stock quantities, and pricing.
+      </p>
+
+      <% if (typeof variants !== 'undefined' && variants.length > 0) { %>
+        <div class="table-responsive" style="margin-bottom: 1.25rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Variant Name</th>
+                <th>SKU</th>
+                <th>Price (PKR)</th>
+                <th>Stock</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% variants.forEach(v => { %>
+                <tr>
+                  <td><strong><%= v.variant_name %></strong></td>
+                  <td><code><%= v.sku %></code></td>
+                  <td>Rs. <%= parseFloat(v.price).toFixed(2) %></td>
+                  <td><%= v.stock_qty %></td>
+                  <td>
+                    <form action="/seller/products/variants/<%= v.id %>/delete" method="POST" style="margin: 0;" onsubmit="return confirm('Delete this variant?');">
+                      <button type="submit" class="btn btn-secondary btn-sm" style="color: #d63f26; padding: 0.25rem 0.5rem;">✕ Remove</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <p style="font-size: 0.85rem; color: var(--text-muted); font-style: italic; margin-bottom: 1rem;">
+          No custom variants added yet. Currently using single base product pricing.
+        </p>
+      <% } %>
+
+      <!-- Add New Variant Form -->
+      <form action="/seller/products/<%= product.id %>/variants/add" method="POST" autocomplete="off" style="background: #f6f4ec; border: 1px solid #e2e5d8; border-radius: 8px; padding: 1rem;">
+        <h4 style="margin-top: 0; margin-bottom: 0.75rem; font-size: 0.9rem;">+ Add New Variant</h4>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr auto; gap: 0.5rem; align-items: end;">
+          <div>
+            <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.2rem;">Variant Name *</label>
+            <input type="text" name="variant_name" autocomplete="off" placeholder="e.g. 500g Tin" class="form-control" style="padding: 0.45rem; font-size: 0.85rem;" required>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.2rem;">Variant SKU *</label>
+            <input type="text" name="sku" autocomplete="off" placeholder="e.g. <%= product.sku %>-500G" class="form-control" style="padding: 0.45rem; font-size: 0.85rem;" required>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.2rem;">Price (PKR) *</label>
+            <input type="number" step="0.01" min="1" name="price" placeholder="450.00" class="form-control" style="padding: 0.45rem; font-size: 0.85rem;" required>
+          </div>
+          <div>
+            <label style="display: block; font-size: 0.75rem; font-weight: 600; margin-bottom: 0.2rem;">Stock *</label>
+            <input type="number" min="0" name="stock_qty" value="10" class="form-control" style="padding: 0.45rem; font-size: 0.85rem;" required>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary" style="padding: 0.45rem 0.85rem; font-size: 0.85rem;">Add</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  <% } %>
+</div>
+
+<style>
+  .gallery-card {
+    cursor: pointer;
+    border: 2px solid #e2e5d8;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+    transition: all 0.18s ease;
+    position: relative;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    user-select: none;
+  }
+  .gallery-card:hover {
+    border-color: #5b6b4f;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 14px rgba(91, 107, 79, 0.18);
+  }
+  .gallery-card.selected {
+    border-color: #5b6b4f;
+    background: #f0fdf4;
+    box-shadow: 0 0 0 2px rgba(91, 107, 79, 0.35);
+  }
+  .gallery-card.selected .check-badge {
+    display: flex !important;
+  }
+  .cat-pill {
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text-main);
+    border-radius: 20px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .cat-pill.active {
+    background: #5b6b4f;
+    color: #ffffff;
+    border-color: #5b6b4f;
+  }
+  .pic-tab-btn {
+    transition: all 0.15s ease;
+    cursor: pointer;
+  }
+</style>
+
+<script>
+  // Complete Curated Gallery of Real Studio Product Photographs (26 Items)
+  const galleryPresets = [
+    // Bike Parts
+    { file: 'bike-headlight.jpg', name: 'CG125 LED Projector Headlight', cat: 'bike', label: 'Bike Parts' },
+    { file: 'bike-chain.jpg', name: '428H Heavy Chain Sprocket Kit', cat: 'bike', label: 'Bike Parts' },
+    { file: 'bike-oil.jpg', name: 'Havoline 4T 20W-50 Engine Oil', cat: 'bike', label: 'Bike Parts' },
+    { file: 'bike-cover.jpg', name: 'Waterproof All-Weather Bike Cover', cat: 'bike', label: 'Bike Parts' },
+
+    // Mobiles & Tech
+    { file: 'fast-charger.jpg', name: 'Fast 20W Type-C Power Adapter', cat: 'tech', label: 'Tech & Mobiles' },
+    { file: 'neckband.jpg', name: 'Wireless Bluetooth Neckband', cat: 'tech', label: 'Tech & Mobiles' },
+    { file: 'tempered-glass.jpg', name: 'Universal 9D Screen Guard', cat: 'tech', label: 'Tech & Mobiles' },
+
+    // Home Decor
+    { file: 'wall-clock.jpg', name: 'Chinioti Carved 3D Wall Clock', cat: 'decor', label: 'Home Decor' },
+    { file: 'fairy-lights.jpg', name: 'Warm Golden Glow LED Lights', cat: 'decor', label: 'Home Decor' },
+    { file: 'ceramic-vase.jpg', name: 'Potohar Glazed Ceramic Vase', cat: 'decor', label: 'Home Decor' },
+    { file: 'floor-rug.jpg', name: 'Traditional Geometric Soft Rug', cat: 'decor', label: 'Home Decor' },
+
+    // Kitchen
+    { file: 'spice-rack.jpg', name: '360° Revolving 16-Jar Spice Rack', cat: 'kitchen', label: 'Kitchen' },
+    { file: 'frying-pan.jpg', name: 'Granite Non-Stick Pan (28cm)', cat: 'kitchen', label: 'Kitchen' },
+    { file: 'thermal-flask.jpg', name: 'Double-Wall Vacuum Thermal Flask', cat: 'kitchen', label: 'Kitchen' },
+
+    // Cosmetics & Beauty
+    { file: 'makeup-kit.jpg', name: 'All-in-One Glam Makeup Kit', cat: 'beauty', label: 'Cosmetics' },
+    { file: 'lipstick-set.jpg', name: 'Velvet Matte Liquid Lipsticks', cat: 'beauty', label: 'Cosmetics' },
+    { file: 'face-wash.jpg', name: 'Organic Aloe Vera Face Wash', cat: 'beauty', label: 'Cosmetics' },
+
+    // Baby Care
+    { file: 'baby-feeder.jpg', name: 'Anti-Colic Glass Baby Bottle', cat: 'baby', label: 'Baby Care' },
+    { file: 'baby-pacifier.jpg', name: 'Silicone Fruit Teether Pacifier', cat: 'baby', label: 'Baby Care' },
+    { file: 'baby-wipes.jpg', name: 'Pure Water Baby Wet Wipes', cat: 'baby', label: 'Baby Care' },
+
+    // Sweets & Food
+    { file: 'rewri.jpg', name: 'Special Desi Ghee Khasta Rewri', cat: 'sweets', label: 'Sweets & Food' },
+    { file: 'sohan-halwa.jpg', name: 'Pehlwani Sohan Halwa (Almond)', cat: 'sweets', label: 'Sweets & Food' },
+    { file: 'til-patti.jpg', name: 'Gur & Til Traditional Patti', cat: 'sweets', label: 'Sweets & Food' },
+    { file: 'desi-butter.jpg', name: 'Pure Fresh Churned Desi Makhan', cat: 'sweets', label: 'Sweets & Food' },
+    { file: 'olive-pickle.jpg', name: 'Organic Chakwal Olive Pickle', cat: 'sweets', label: 'Sweets & Food' },
+    { file: 'wild-honey.jpg', name: 'Kallar Kahar Wild Berry Honey', cat: 'sweets', label: 'Sweets & Food' }
+  ];
+
+  let currentCategory = 'all';
+  let activeImageUrl = '<%= product && product.image_url ? product.image_url : "" %>';
+
+  function renderGallery(cat) {
+    const grid = document.getElementById('gallery_grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    const filtered = (cat === 'all') 
+      ? galleryPresets 
+      : galleryPresets.filter(p => p.cat === cat);
+
+    const counter = document.getElementById('gallery_counter');
+    if (counter) {
+      counter.innerText = 'Showing ' + filtered.length + ' of ' + galleryPresets.length + ' pictures';
+    }
+
+    filtered.forEach(item => {
+      const imgPath = '/images/products/' + item.file;
+      const isSelected = (activeImageUrl === imgPath);
+
+      const card = document.createElement('div');
+      card.className = 'gallery-card' + (isSelected ? ' selected' : '');
+      card.setAttribute('data-file', item.file);
+      card.setAttribute('data-cat', item.cat);
+      card.onclick = function() { selectGalleryImage(item.file, item.name); };
+
+      card.innerHTML = `
+        <div style="position: relative; width: 100%; height: 90px; background: #ffffff; overflow: hidden;">
+          <img src="${imgPath}" alt="${item.name}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover;">
+          <div class="check-badge" style="display: ${isSelected ? 'flex' : 'none'}; position: absolute; top: 4px; right: 4px; background: #5b6b4f; color: #ffffff; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; font-weight: bold; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">✓</div>
+        </div>
+        <div style="padding: 0.35rem 0.4rem; text-align: left; background: #ffffff; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+          <div style="font-size: 0.75rem; font-weight: 700; color: #2a2f25; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+            ${item.name}
+          </div>
+          <div style="font-size: 0.65rem; color: #5b6b4f; font-weight: 600; margin-top: 0.25rem;">
+            ${item.label}
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function filterGallery(cat, btn) {
+    currentCategory = cat;
+    document.querySelectorAll('.cat-pill').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderGallery(cat);
+  }
+
+  function selectGalleryImage(filename, title) {
+    const imgPath = '/images/products/' + filename;
+    activeImageUrl = imgPath;
+
+    // Set URL field
+    const urlInput = document.getElementById('image_url');
+    if (urlInput) urlInput.value = imgPath;
+
+    // Clear file upload field
+    const fileInput = document.getElementById('image_file_input');
+    if (fileInput) fileInput.value = '';
+    const fileInfo = document.getElementById('upload_file_info');
+    if (fileInfo) fileInfo.style.display = 'none';
+
+    // Update preview card
+    const previewImg = document.getElementById('product_image_preview');
+    if (previewImg) previewImg.src = imgPath;
+    const previewLabel = document.getElementById('preview_label');
+    if (previewLabel) previewLabel.innerText = title;
+    const previewSub = document.getElementById('preview_subtext');
+    if (previewSub) previewSub.innerText = '✓ Manually selected from Real Photo Library (' + filename + ')';
+    const sourceBadge = document.getElementById('current_source_badge');
+    if (sourceBadge) {
+      sourceBadge.innerText = '✓ Studio Library Picture';
+      sourceBadge.style.background = '#dcfce7';
+      sourceBadge.style.color = '#166534';
+    }
+
+    // Update selection badges in grid
+    document.querySelectorAll('.gallery-card').forEach(card => {
+      if (card.getAttribute('data-file') === filename) {
+        card.classList.add('selected');
+        const badge = card.querySelector('.check-badge');
+        if (badge) badge.style.display = 'flex';
+      } else {
+        card.classList.remove('selected');
+        const badge = card.querySelector('.check-badge');
+        if (badge) badge.style.display = 'none';
+      }
+    });
+  }
+
+  function switchPictureTab(mode) {
+    const tabs = ['gallery', 'upload', 'url'];
+    tabs.forEach(t => {
+      const content = document.getElementById('tab_content_' + t);
+      const btn = document.getElementById('tab_btn_' + t);
+      if (t === mode) {
+        if (content) content.style.display = 'block';
+        if (btn) {
+          btn.style.background = 'var(--primary)';
+          btn.style.color = '#ffffff';
+          btn.style.fontWeight = '700';
+        }
+      } else {
+        if (content) content.style.display = 'none';
+        if (btn) {
+          btn.style.background = '#e2e5d8';
+          btn.style.color = '#2a2f25';
+          btn.style.fontWeight = '600';
+        }
+      }
+    });
+  }
+
+  function handleDeviceFileSelected(input) {
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        const previewImg = document.getElementById('product_image_preview');
+        if (previewImg) previewImg.src = e.target.result;
+
+        const sizeKb = Math.round(file.size / 1024);
+        const previewLabel = document.getElementById('preview_label');
+        if (previewLabel) previewLabel.innerText = file.name + ' (' + sizeKb + ' KB)';
+        const previewSub = document.getElementById('preview_subtext');
+        if (previewSub) previewSub.innerText = '✓ Ready to upload from device upon saving';
+
+        const fileInfo = document.getElementById('upload_file_info');
+        if (fileInfo) fileInfo.style.display = 'flex';
+        const fileNameSpan = document.getElementById('upload_file_name');
+        if (fileNameSpan) fileNameSpan.innerText = '📌 Selected File: ' + file.name + ' (' + sizeKb + ' KB)';
+
+        const sourceBadge = document.getElementById('current_source_badge');
+        if (sourceBadge) {
+          sourceBadge.innerText = '✓ Device File Upload';
+          sourceBadge.style.background = '#dfe6d6';
+          sourceBadge.style.color = '#1e40af';
+        }
+
+        // Clear gallery selection state
+        activeImageUrl = '';
+        const urlInput = document.getElementById('image_url');
+        if (urlInput) urlInput.value = '';
+        document.querySelectorAll('.gallery-card').forEach(card => {
+          card.classList.remove('selected');
+          const badge = card.querySelector('.check-badge');
+          if (badge) badge.style.display = 'none';
+        });
+      };
+
+      reader.readAsDataURL(file);
+    }
+  }
+
+  function clearUploadedFile() {
+    const fileInput = document.getElementById('image_file_input');
+    if (fileInput) fileInput.value = '';
+    const fileInfo = document.getElementById('upload_file_info');
+    if (fileInfo) fileInfo.style.display = 'none';
+    resetPictureSelection();
+  }
+
+  function handleUrlInput(url) {
+    if (url && url.trim().length > 4) {
+      activeImageUrl = url.trim();
+      const previewImg = document.getElementById('product_image_preview');
+      if (previewImg) previewImg.src = activeImageUrl;
+
+      const previewLabel = document.getElementById('preview_label');
+      if (previewLabel) previewLabel.innerText = 'Custom URL Picture';
+      const previewSub = document.getElementById('preview_subtext');
+      if (previewSub) previewSub.innerText = url.trim();
+
+      const sourceBadge = document.getElementById('current_source_badge');
+      if (sourceBadge) {
+        sourceBadge.innerText = '✓ Web URL';
+        sourceBadge.style.background = '#fef3c7';
+        sourceBadge.style.color = '#92400e';
+      }
+
+      // Clear local file
+      const fileInput = document.getElementById('image_file_input');
+      if (fileInput) fileInput.value = '';
+      const fileInfo = document.getElementById('upload_file_info');
+      if (fileInfo) fileInfo.style.display = 'none';
+    }
+  }
+
+  function resetPictureSelection() {
+    activeImageUrl = '';
+    const urlInput = document.getElementById('image_url');
+    if (urlInput) urlInput.value = '';
+    const fileInput = document.getElementById('image_file_input');
+    if (fileInput) fileInput.value = '';
+    const fileInfo = document.getElementById('upload_file_info');
+    if (fileInfo) fileInfo.style.display = 'none';
+
+    const previewImg = document.getElementById('product_image_preview');
+    if (previewImg) previewImg.src = '/images/product-default.svg';
+
+    const previewLabel = document.getElementById('preview_label');
+    if (previewLabel) previewLabel.innerText = 'No picture selected';
+    const previewSub = document.getElementById('preview_subtext');
+    if (previewSub) previewSub.innerText = 'Click any picture in the gallery above or browse a file.';
+
+    const sourceBadge = document.getElementById('current_source_badge');
+    if (sourceBadge) {
+      sourceBadge.innerText = 'No Picture Selected';
+      sourceBadge.style.background = '#fee2e2';
+      sourceBadge.style.color = '#991b1b';
+    }
+
+    document.querySelectorAll('.gallery-card').forEach(card => {
+      card.classList.remove('selected');
+      const badge = card.querySelector('.check-badge');
+      if (badge) badge.style.display = 'none';
+    });
+  }
+
+  // Drag and drop setup for #drop_zone
+  document.addEventListener('DOMContentLoaded', function() {
+    renderGallery('all');
+
+    const dropZone = document.getElementById('drop_zone');
+    if (dropZone) {
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.style.borderColor = '#5b6b4f';
+          dropZone.style.background = '#f0fdf4';
+        }, false);
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          dropZone.style.borderColor = '#8a9380';
+          dropZone.style.background = '#ffffff';
+        }, false);
+      });
+
+      dropZone.addEventListener('drop', function(e) {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files && files.length > 0) {
+          const fileInput = document.getElementById('image_file_input');
+          if (fileInput) {
+            fileInput.files = files;
+            handleDeviceFileSelected(fileInput);
+          }
+        }
+      }, false);
+    }
+  });
+</script>
+
+<%- include('../layouts/footer') %>

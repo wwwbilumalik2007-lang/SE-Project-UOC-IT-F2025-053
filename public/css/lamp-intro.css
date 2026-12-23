@@ -1,0 +1,42 @@
+/* Lamp welcome screen */
+.li { position: fixed; inset: 0; z-index: 100000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: radial-gradient(circle at 50% 45%, #2c3643 0%, #232b36 42%, #1b1f26 72%, #12161c 100%); transition: opacity .8s ease; }
+.li.leaving { opacity: 0; pointer-events: none; }
+body.li-open { overflow: hidden; }
+.li-warm { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; background: radial-gradient(circle at 36% 40%, rgba(249,92,11,.50) 0%, rgba(217,74,0,.28) 30%, rgba(44,54,67,.18) 55%, transparent 75%), radial-gradient(circle at 50% 50%, transparent 45%, rgba(0,0,0,.45) 100%); }
+.li-stage { position: absolute; inset: 6% 5% 11%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 3%; direction: ltr; }
+.li-svg { width: 100%; height: 100%; min-height: 0; overflow: visible; }
+.li-quote { position: relative; left: -16vw; top: 14vh; width: 58vw; margin: 0; pointer-events: none; color: #ffffff; text-shadow: 0 0 34px rgba(249,92,11,.40); opacity: 0; transform: translateY(24px); transition: opacity .9s ease, transform .9s ease; }
+.li-quote p { margin: 0; font: 600 clamp(2.8rem, 5.4vw, 6.4rem)/1.15 "Playfair Display", Georgia, "Times New Roman", serif; letter-spacing: -.01em; }
+.li-quote em { color: #f95c0b; }
+.li-quote .li-brand { display: flex; align-items: center; gap: 1rem; margin-top: 1.6rem; font-size: clamp(.85rem, 1.2vw, 1.15rem); letter-spacing: .3em; text-transform: uppercase; color: #ff8a4c; }
+.li-quote .li-brand::before { content: ""; width: 56px; height: 2px; background: currentColor; }
+[dir="rtl"] .li-quote { direction: rtl; }
+[dir="rtl"] .li-quote p { font-family: "Noto Nastaliq Urdu", serif; line-height: 2; font-size: clamp(2rem, 4vw, 4.4rem); }
+.li.lit .li-quote { opacity: 1; transform: none; transition-delay: .9s; }
+/* While off, the lamp stands alone in the middle; once lit it moves aside for the quote */
+.li-svg { transform: translateX(51.5%); transition: transform 1s .5s cubic-bezier(.4,0,.2,1); }
+.li.lit .li-svg { transform: none; }
+/* Tall screens (phones): lamp on top, quote underneath */
+@media (orientation: portrait) {
+  .li-stage { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); }
+  .li-quote { text-align: center; left: 0; top: 0; width: auto; }
+  .li-svg { transform: translateY(30%); }
+  .li-quote p { font-size: 9vw; }
+  .li-quote .li-brand { justify-content: center; font-size: 2.6vw; }
+  [dir="rtl"] .li-quote p { font-size: 6.5vw; }
+}
+.li-lamp { transform-origin: 355px 1000px; animation: li-come 1.2s cubic-bezier(.2,.8,.25,1) both; }
+@keyframes li-come { from { opacity: 0; transform: translateY(-40px) scale(.35); } to { opacity: 1; transform: none; } }
+.li-cord { transform-origin: 485px 430px; animation: li-sway 2.4s ease-in-out infinite; }
+.li-cord.held { animation: none; }
+@keyframes li-sway { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } }
+#li_knob { cursor: grab; touch-action: none; outline: none; }
+#li_knob:focus-visible circle:first-child { stroke: #fff; stroke-width: 4; }
+.li-on { opacity: 0; transition: opacity 1.1s ease; }
+.li.lit .li-on, .li.lit .li-warm { opacity: 1; }
+.li.lit .li-on[opacity] { opacity: .4; }
+.li-hint { position: absolute; left: 0; right: 0; bottom: 6%; margin: 0; text-align: center; color: #e6e6e6; font-size: 1.1rem; pointer-events: none; }
+.li.lit .li-hint { visibility: hidden; }
+@media (hover: none) and (pointer: coarse) { .li-hint { font-size: 2.4rem; } }
+@media (prefers-reduced-motion: reduce) { .li-lamp, .li-cord { animation: none; }
+  .li-svg, .li-quote { transition-property: opacity; } }

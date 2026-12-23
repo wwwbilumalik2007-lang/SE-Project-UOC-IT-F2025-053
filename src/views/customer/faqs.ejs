@@ -1,0 +1,200 @@
+<%- include('../layouts/header') %>
+<style>
+  .faq-wrap { max-width: 860px; margin: 1.5rem auto 2rem; padding: 0 1rem; }
+  .faq-wrap h1 { font-size: 1.8rem; margin: 0 0 .35rem; }
+  .faq-sub { color: var(--text-muted); margin: 0 0 1.5rem; }
+  .faq-group { margin-bottom: 1.6rem; }
+  .faq-group h2 { font-size: 1.05rem; margin: 0 0 .6rem; padding-bottom: .4rem; border-bottom: 2px solid var(--ent-orange, #f95c0b); display: inline-block; }
+  .faq-item { border: 1px solid var(--border); border-radius: 10px; background: var(--bg-card, #fff); margin-bottom: .5rem; }
+  .faq-item summary { cursor: pointer; padding: .85rem 1rem; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-item summary::after { content: '+'; font-size: 1.3rem; color: var(--ent-orange, #f95c0b); line-height: 1; }
+  .faq-item[open] summary::after { content: '\2212'; }
+  .faq-item .faq-a { padding: 0 1rem 1rem; color: var(--text-muted); line-height: 1.65; }
+  .faq-item .faq-a ol { margin: .4rem 0 0 1.2rem; padding: 0; }
+  .faq-tools { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin: 0 0 1.4rem; }
+  .faq-tools input[type=search] { flex: 1 1 240px; padding: .6rem .9rem; border: 1px solid var(--border); border-radius: 999px; font: inherit; background: var(--bg-card, #fff); }
+  .faq-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+  .faq-empty { display: none; padding: 1rem; text-align: center; color: var(--text-muted); }
+  .faq-sale { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding: .45rem 0; border-bottom: 1px dashed var(--border); }
+  .faq-sale:last-child { border-bottom: 0; }
+  .faq-tag { display: inline-block; padding: .05rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 800; margin-left: .4rem; }
+  .faq-tag.live { background: #dcfce7; color: #15803d; } .faq-tag.pre_sale { background: #fef3c7; color: #b45309; } .faq-tag.upcoming { background: #dbeafe; color: #1d4ed8; }
+  .faq-help { margin-top: 2rem; padding: 1.2rem; border-radius: 12px; background: var(--canvas-2, #f5f5f5); display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .faq-help strong { display: block; margin-bottom: .15rem; }
+  .faq-help span { color: var(--text-muted); font-size: .92rem; }
+</style>
+
+<div class="faq-wrap">
+  <h1>Frequently asked questions</h1>
+  <p class="faq-sub">Quick answers about ordering, payments, sales, returns and our help chat.</p>
+
+  <div class="faq-tools">
+    <input type="search" id="faq_search" placeholder="Search questions" aria-label="Search questions">
+    <button type="button" class="btn btn-secondary btn-sm" id="faq_expand">Expand all</button>
+    <button type="button" class="btn btn-secondary btn-sm" id="faq_collapse">Collapse all</button>
+  </div>
+  <div class="faq-empty" id="faq_empty">No questions match your search. Try another word or open Help &amp; Chat below.</div>
+
+  <section class="faq-group" id="help-chat">
+    <h2>Help chat</h2>
+    <details class="faq-item" open>
+      <summary>What is the help chat?</summary>
+      <div class="faq-a">Help &amp; Chat is the built-in messaging area of Shopping Wopping. You can message a shop about a product or about an order, and keep every conversation in one inbox.</div>
+    </details>
+    <details class="faq-item">
+      <summary>How do I start a chat?</summary>
+      <div class="faq-a">
+        <ol>
+          <li>Sign in to your account. Guests are asked to sign in first and come straight back to the chat.</li>
+          <li>To ask about a product, open the product page and choose the chat with shop button.</li>
+          <li>To ask about an order, open the order from My orders and choose chat.</li>
+          <li>Or open Help &amp; Chat to see all your conversations.</li>
+        </ol>
+        <div class="faq-actions">
+          <% if (!currentUser) { %>
+            <a class="btn btn-primary btn-sm" href="/auth/choose?mode=login&amp;redirect=%2Fchat">Sign in to chat</a>
+            <a class="btn btn-secondary btn-sm" href="/auth/choose?mode=register&amp;redirect=%2Fchat">Create an account</a>
+          <% } else { %>
+            <a class="btn btn-primary btn-sm" href="/chat">Open Help &amp; Chat</a>
+            <% if (currentUser.role === 'customer') { %>
+              <a class="btn btn-secondary btn-sm" href="/customer/orders">My orders</a>
+              <a class="btn btn-secondary btn-sm" href="/catalog">Browse products</a>
+            <% } %>
+          <% } %>
+        </div>
+      </div>
+    </details>
+    <details class="faq-item">
+      <summary>Where can I find my earlier messages?</summary>
+      <div class="faq-a">Every conversation stays in your <a href="/chat">Help &amp; Chat</a> inbox. Threads with new replies show as unread, and you will also get a notification.</div>
+    </details>
+    <details class="faq-item">
+      <summary>Do I need an account to use the chat?</summary>
+      <div class="faq-a">Yes. Signing in lets sellers see which order or product you mean and keeps your conversation private to you and the shop.</div>
+    </details>
+  </section>
+
+  <section class="faq-group">
+    <h2>Orders and delivery</h2>
+    <details class="faq-item">
+      <summary>How much is delivery?</summary>
+      <div class="faq-a">The standard delivery fee is currently Rs. <%= baseFee %>. The exact fee for your area is shown at checkout before you confirm.</div>
+    </details>
+    <details class="faq-item">
+      <summary>Can I order from more than one shop at once?</summary>
+      <div class="faq-a">Yes. Each shop packs and ships its own items, so a single order can arrive in more than one delivery.</div>
+    </details>
+    <details class="faq-item">
+      <summary>How do I track or cancel an order?</summary>
+      <div class="faq-a">Open the order in <a href="/customer/orders">My orders</a> to see its status and use the cancel option while it is still eligible.</div>
+    </details>
+  </section>
+
+  <section class="faq-group">
+    <h2>Payments</h2>
+    <details class="faq-item">
+      <summary>Which payment methods do you accept?</summary>
+      <div class="faq-a">Cards (<%= cards %>), cash on delivery, mobile wallets, bank QR and your Shopping Wopping wallet. The methods you can use are shown at checkout.</div>
+    </details>
+    <details class="faq-item">
+      <summary>Is paying by card safe?</summary>
+      <div class="faq-a">Card details are entered only on the secure gateway page and are never stored on our servers.</div>
+    </details>
+    <details class="faq-item">
+      <summary>Is there a limit on cash on delivery?</summary>
+      <div class="faq-a">Cash on delivery is currently available for orders up to Rs. <%= codLimit.toLocaleString('en-PK') %>.</div>
+    </details>
+    <details class="faq-item">
+      <summary>How long do I have to pay for an online order?</summary>
+      <div class="faq-a">Online payments should be completed within <%= payWindow %> minutes. After that, the unpaid order expires automatically and you can place it again.</div>
+    </details>
+  </section>
+
+  <section class="faq-group" id="sales">
+    <h2>Sales and vouchers</h2>
+    <details class="faq-item">
+      <summary>Which sales do you run?</summary>
+      <div class="faq-a">
+        Shopping Wopping runs festival sales through the year, such as 11.11, 12.12, Black Friday, New Year, Ramadan, Eid, Pakistan Day and 14 August. Our team can also add special sales at any time.
+        <% if (saleList && saleList.length) { %>
+          <div style="margin-top:.7rem; color: var(--text-main, #1b1f26);">
+            <% const d = (x) => new Date(x).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); %>
+            <% saleList.forEach(function (sl) { %>
+              <div class="faq-sale">
+                <span><strong><%= sl.name %></strong>
+                  <% if (sl.state === 'live') { %><span class="faq-tag live">Live now</span>
+                  <% } else if (sl.state === 'pre_sale') { %><span class="faq-tag pre_sale">Starting soon</span>
+                  <% } else { %><span class="faq-tag upcoming">Upcoming</span><% } %>
+                </span>
+                <span><%= d(sl.start) %> to <%= d(sl.end) %> &middot; up to <%= Math.round(sl.percent) %>% off<% if (sl.voucher) { %> &middot; code <strong><%= sl.voucher %></strong><% } %></span>
+              </div>
+            <% }); %>
+          </div>
+        <% } %>
+        <% if (saleList && saleList.some(function (x) { return x.state === 'live'; })) { %>
+        <div class="faq-actions"><a class="btn btn-primary btn-sm" href="/catalog?on_sale=1">Shop the sale</a></div>
+        <% } %>
+      </div>
+    </details>
+    <details class="faq-item">
+      <summary>How do sale prices work?</summary>
+      <div class="faq-a">Sales are set up by the Shopping Wopping team, not by individual sellers. While a sale is live, sale prices appear automatically on product pages, in your cart and at checkout. When it ends, prices go back to normal.</div>
+    </details>
+    <details class="faq-item">
+      <summary>Do all products go on sale?</summary>
+      <div class="faq-a">Not always. Each sale covers the categories chosen for it, and the discount can differ from one category to another.</div>
+    </details>
+    <details class="faq-item">
+      <summary>How do I use a sale voucher code?</summary>
+      <div class="faq-a">When a sale is live, its voucher code is shown on the sale banner. Enter the code in the coupon box at checkout before you place your order.</div>
+    </details>
+  </section>
+
+  <section class="faq-group" id="returns">
+    <h2>Returns</h2>
+    <details class="faq-item">
+      <summary>Can I return an item?</summary>
+      <div class="faq-a">Yes. You can request a return within <%= returnDays %> days of delivery from the order page. Add a photo of the item to help the shop review your request.</div>
+    </details>
+  </section>
+
+  <div class="faq-help">
+    <div><strong>Still need help?</strong><span>Message the shop or open your inbox in Help &amp; Chat.</span></div>
+    <% if (currentUser) { %>
+      <a class="btn btn-primary" href="/chat">Open Help &amp; Chat</a>
+    <% } else { %>
+      <a class="btn btn-primary" href="/auth/choose?mode=login&amp;redirect=%2Fchat">Sign in to chat</a>
+    <% } %>
+  </div>
+</div>
+<script>
+  (function () {
+    var items = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.faq-group'));
+    var empty = document.getElementById('faq_empty');
+    function filter(q) {
+      q = (q || '').trim().toLowerCase();
+      var shown = 0;
+      items.forEach(function (it) {
+        var hit = !q || it.textContent.toLowerCase().indexOf(q) !== -1;
+        it.style.display = hit ? '' : 'none';
+        if (hit) { shown++; if (q) it.open = true; }
+      });
+      groups.forEach(function (g) {
+        g.style.display = g.querySelector('.faq-item:not([style*="display: none"])') ? '' : 'none';
+      });
+      empty.style.display = shown ? 'none' : 'block';
+    }
+    document.getElementById('faq_search').addEventListener('input', function (e) { filter(e.target.value); });
+    document.getElementById('faq_expand').addEventListener('click', function () { items.forEach(function (i) { if (i.style.display !== 'none') i.open = true; }); });
+    document.getElementById('faq_collapse').addEventListener('click', function () { items.forEach(function (i) { i.open = false; }); });
+    // Deep links such as /faqs#sales or /faqs#help-chat open that section
+    function openHash() {
+      var h = location.hash && document.querySelector(location.hash);
+      if (h) { var first = h.querySelector('.faq-item'); if (first) first.open = true; h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    }
+    window.addEventListener('hashchange', openHash); openHash();
+  })();
+</script>
+<%- include('../layouts/footer') %>

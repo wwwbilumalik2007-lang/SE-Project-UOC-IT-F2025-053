@@ -1,0 +1,64 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 550px; margin: 2rem auto; padding: 0 1rem;">
+  <div class="card" style="padding: 2rem;">
+    <h2 style="margin-top: 0; margin-bottom: 0.5rem; text-align: center;">🔐 Two-Factor Authentication</h2>
+    <p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; margin-bottom: 1.5rem;">
+      Protect your marketplace account with an extra layer of security using Google Authenticator or Microsoft Authenticator.
+    </p>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-danger" style="margin-bottom: 1rem;"><%= error %></div>
+    <% } %>
+
+    <% if (user.two_factor_enabled) { %>
+      <div style="background: #e8f5e9; border: 1px solid #c8e6c9; border-radius: 8px; padding: 1.25rem; text-align: center; margin-bottom: 1.5rem;">
+        <div style="font-size: 2rem; margin-bottom: 0.25rem;">✓</div>
+        <h3 style="color: #2e7d32; margin: 0 0 0.5rem 0;">2FA is Currently Enabled</h3>
+        <p style="font-size: 0.85rem; color: #15803d; margin: 0;">
+          Your account is secured. A 6-digit one-time code is required upon every sign-in.
+        </p>
+      </div>
+
+      <form action="/auth/2fa/disable" method="POST" onsubmit="return confirm('Are you sure you want to disable 2FA? This will reduce your account security.');">
+        <button type="submit" class="btn btn-danger btn-block" style="width: 100%;">
+          Disable Two-Factor Authentication
+        </button>
+      </form>
+    <% } else { %>
+      <div style="background: #f6f4ec; border: 1px solid #e2e5d8; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem;">
+        <h4 style="margin-top: 0; margin-bottom: 0.5rem; font-size: 0.95rem;">Step 1: Add Account to Your Authenticator App</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+          Enter this secret key manually into Google Authenticator or Microsoft Authenticator:
+        </p>
+        
+        <div style="background: white; border: 1px dashed #5b6b4f; border-radius: 6px; padding: 0.75rem; text-align: center; font-family: monospace; font-size: 1.2rem; font-weight: 700; color: #5b6b4f; letter-spacing: 2px;">
+          <%= secret %>
+        </div>
+      </div>
+
+      <div style="background: #f6f4ec; border: 1px solid #e2e5d8; border-radius: 8px; padding: 1.25rem;">
+        <h4 style="margin-top: 0; margin-bottom: 0.5rem; font-size: 0.95rem;">Step 2: Verify 6-Digit Code</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+          Enter the 6-digit code currently generated in your app to activate 2FA:
+        </p>
+
+        <form action="/auth/2fa/enable" method="POST">
+          <input type="hidden" name="secret" value="<%= secret %>">
+          <div style="margin-bottom: 1rem;">
+            <input type="text" name="code" placeholder="e.g. 123456" maxlength="6" class="form-control" style="font-size: 1.2rem; text-align: center; letter-spacing: 4px; padding: 0.6rem;" required autofocus autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" style="width: 100%; padding: 0.75rem;">
+            Verify & Activate 2FA
+          </button>
+        </form>
+      </div>
+    <% } %>
+
+    <div style="text-align: center; margin-top: 1.25rem;">
+      <a href="/customer/profile" style="color: var(--text-muted); font-size: 0.85rem;">← Return to Profile</a>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

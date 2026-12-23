@@ -1,0 +1,265 @@
+/* =====================================================================
+   Role theme: dark glow + dot-grid texture (same look as the sign-in
+   panel) in a different color per login type. Only colors change.
+   customer = green | seller = orange | rider = blue | admin = follows the Enterprise theme
+   guest (not logged in) = orange
+   ===================================================================== */
+@property --rt-a { syntax: '<color>'; inherits: true; initial-value: #e64a0a; }
+@property --rt-b { syntax: '<color>'; inherits: true; initial-value: #ff9a3c; }
+
+body { --rt-a: #e64a0a; --rt-b: #ff9a3c; transition: --rt-a .45s ease, --rt-b .45s ease; }
+body[data-role="customer"] { --rt-a: #16a34a; --rt-b: #4ade80; }
+body[data-role="seller"]   { --rt-a: #e64a0a; --rt-b: #ff9a3c; }
+body[data-role="rider"]    { --rt-a: #0284c7; --rt-b: #38bdf8; }
+
+/* Recolor the existing site variables from the role color */
+body[data-role] {
+  --sage-50:  color-mix(in srgb, var(--rt-a)  8%, #fff);
+  --sage-100: color-mix(in srgb, var(--rt-a) 14%, #fff);
+  --sage-200: color-mix(in srgb, var(--rt-a) 26%, #fff);
+  --sage-300: color-mix(in srgb, var(--rt-a) 42%, #fff);
+  --sage-400: color-mix(in srgb, var(--rt-a) 68%, #fff);
+  --sage-600: var(--rt-a);
+  --sage-700: color-mix(in srgb, var(--rt-a) 82%, #000);
+  --sage-900: color-mix(in srgb, var(--rt-a) 38%, #000);
+  --accent: var(--rt-a);
+  --accent-dark: color-mix(in srgb, var(--rt-a) 82%, #000);
+  --accent-text: color-mix(in srgb, var(--rt-a) 78%, #000);
+  --accent-soft: color-mix(in srgb, var(--rt-a) 14%, #fff);
+  --mk: var(--rt-a);
+  --mk2: color-mix(in srgb, var(--rt-a) 70%, #000);
+}
+
+/* The texture: near-black base + two role glows + dot grid */
+header,
+footer,
+.mk-slide,
+.mk-tile {
+  background-color: #0e0c0b !important;
+  background-image:
+    radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px),
+    radial-gradient(45% 90% at 14% 0%,  color-mix(in srgb, var(--rt-a) 78%, transparent), transparent 70%),
+    radial-gradient(42% 90% at 94% 100%, color-mix(in srgb, var(--rt-b) 55%, transparent), transparent 70%),
+    radial-gradient(30% 70% at 68% 40%, color-mix(in srgb, var(--rt-a) 28%, transparent), transparent 70%) !important;
+  background-size: 22px 22px, auto, auto, auto !important;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat !important;
+}
+/* Slides and tiles: vary the glow position so they are not identical */
+.mk-slide.s2 { background-position: 0 0, 100% 0, 0 100%, 30% 60% !important; }
+.mk-slide.s3 { background-position: 0 0, 40% 100%, 100% 0, 80% 20% !important; }
+.mk-tile.t2  { background-position: 0 0, 100% 100%, 0 0, 50% 50% !important; }
+
+header { border: 0 !important; box-shadow: none !important; }
+header .header-search-btn { background: var(--rt-a) !important; color: #fff !important; }
+header .header-search-btn:hover { background: color-mix(in srgb, var(--rt-a) 82%, #000) !important; }
+.mk-toplinks a { border-right-color: rgba(255,255,255,.22) !important; }
+
+/* Footer on dark */
+footer { color: rgba(255,255,255,.82) !important; border-top: 3px solid var(--rt-a) !important; }
+footer strong { color: #fff !important; }
+footer a { color: color-mix(in srgb, var(--rt-b) 80%, #fff) !important; }
+
+/* Slide/tile accents */
+.mk-slide span { color: color-mix(in srgb, var(--rt-a) 70%, #000) !important; }
+.mk-slide h2, .mk-tile { color: #fff !important; }
+.mk-dots button.on { background: var(--rt-b) !important; }
+
+/* =====================================================================
+   Side menu (drawer) follows the role color too
+   ===================================================================== */
+body {
+  --rt-hi:   color-mix(in srgb, var(--rt-b) 78%, #fff);
+  --rt-lo:   color-mix(in srgb, var(--rt-a) 78%, #000);
+  --rt-deep: color-mix(in srgb, var(--rt-a) 50%, #000);
+  --rt-t1:   color-mix(in srgb, var(--rt-a)  7%, #fff);
+  --rt-t2:   color-mix(in srgb, var(--rt-a) 15%, #fff);
+  --rt-t3:   color-mix(in srgb, var(--rt-a) 30%, #fff);
+  --rt-grad: linear-gradient(180deg, var(--rt-hi) 0%, color-mix(in srgb, var(--rt-b) 60%, var(--rt-a)) 35%, var(--rt-a) 70%, var(--rt-lo) 100%);
+}
+
+.side-menu-overlay { background: color-mix(in srgb, var(--rt-deep) 60%, transparent) !important; }
+.side-menu-drawer { background: linear-gradient(180deg, #fff 0%, var(--rt-t1) 60%, var(--rt-t2) 100%) !important; }
+.side-menu-drawer.open { box-shadow: 10px 0 50px color-mix(in srgb, var(--rt-deep) 40%, transparent) !important; }
+
+/* header + footer of the drawer: same dark glow texture as the top bar */
+.side-menu-header, .side-menu-footer {
+  background-color: #0e0c0b !important;
+  background-image:
+    radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px),
+    radial-gradient(60% 120% at 12% 0%,  color-mix(in srgb, var(--rt-a) 78%, transparent), transparent 70%),
+    radial-gradient(50% 110% at 96% 100%, color-mix(in srgb, var(--rt-b) 55%, transparent), transparent 70%) !important;
+  background-size: 22px 22px, auto, auto !important;
+  background-repeat: repeat, no-repeat, no-repeat !important;
+}
+.side-menu-header { box-shadow: inset 0 -4px 0 var(--rt-a), 0 4px 12px color-mix(in srgb, var(--rt-deep) 40%, transparent) !important; }
+.side-menu-header::before { opacity: .18; }
+.side-menu-brand small { color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.5) !important; }
+.side-menu-close-btn { color: var(--rt-lo) !important; background: linear-gradient(#fff, var(--rt-t2)) !important; box-shadow: inset 0 -3px 0 var(--rt-t3), 0 3px 8px #0004 !important; }
+.side-menu-close-btn:hover { color: var(--rt-a) !important; background: linear-gradient(#fff, var(--rt-t3)) !important; }
+.side-menu-body { scrollbar-color: var(--rt-a) transparent !important; }
+
+.drawer-search { border-color: var(--rt-a) !important; box-shadow: 0 3px 10px color-mix(in srgb, var(--rt-a) 22%, transparent) !important; }
+.drawer-search button { background: linear-gradient(var(--rt-b), var(--rt-a)) !important; }
+.drawer-section-title { color: var(--rt-lo) !important; }
+
+.drawer-lang-pill { color: var(--rt-deep) !important; background: linear-gradient(#fff, var(--rt-t1)) !important; border-color: var(--rt-t3) !important; box-shadow: inset 0 -3px 0 var(--rt-t2), 0 2px 5px #0001 !important; }
+.drawer-lang-pill:hover { border-color: var(--rt-a) !important; box-shadow: inset 0 -3px 0 var(--rt-t2), 0 6px 12px color-mix(in srgb, var(--rt-a) 25%, transparent) !important; }
+.drawer-lang-pill.is-on,
+.drawer-btn:hover, .drawer-btn.is-current {
+  color: #fff !important; border-color: var(--rt-hi) !important; background: var(--rt-grad) !important;
+  text-shadow: 0 1px 3px rgba(0,0,0,.45) !important;
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--rt-hi) 60%, #fff), inset 0 -4px 0 var(--rt-deep), 0 6px 12px color-mix(in srgb, var(--rt-deep) 40%, transparent) !important;
+}
+.drawer-lang-pill.is-on small { color: #fff !important; }
+.drawer-lang-hint { color: var(--rt-lo) !important; }
+
+.drawer-btn { color: var(--rt-deep) !important; background: linear-gradient(#fff, var(--rt-t1)) !important; border-color: var(--rt-t3) !important; box-shadow: inset 0 -3px 0 var(--rt-t2) !important; }
+.drawer-btn:hover, .drawer-btn.is-current { color: #fff !important; }
+.drawer-btn-ic { background: radial-gradient(circle at 35% 30%, #fff, var(--rt-t2)) !important; box-shadow: inset 0 -3px 0 var(--rt-t3), 0 3px 6px rgba(0,0,0,.22) !important; }
+
+.drawer-user-card { background: linear-gradient(#fff, var(--rt-t1)) !important; border-color: var(--rt-t3) !important; }
+.drawer-avatar { background: linear-gradient(var(--rt-b), var(--rt-lo)) !important; box-shadow: inset 0 -3px 0 var(--rt-deep), 0 3px 6px #0003 !important; }
+.drawer-user-tx small { color: var(--rt-lo) !important; }
+.drawer-user-tx b { color: var(--rt-deep) !important; }
+.drawer-user-card .role-pill { background: linear-gradient(var(--rt-b), var(--rt-a)) !important; color: #fff !important; }
+
+.drawer-cta { background: var(--rt-grad) !important; box-shadow: inset 0 2px 0 color-mix(in srgb, var(--rt-hi) 60%, #fff), inset 0 -4px 0 var(--rt-deep), 0 6px 12px color-mix(in srgb, var(--rt-deep) 40%, transparent) !important; }
+.drawer-cta-alt { background: linear-gradient(180deg, var(--rt-lo) 0%, var(--rt-deep) 100%) !important; }
+.side-menu-footer { color: rgba(255,255,255,.85) !important; }
+.side-menu-footer strong { color: #fff !important; }
+
+/* =====================================================================
+   Home quick-link buttons: shopping bags in the role color
+   ===================================================================== */
+.mk-box.mk-shortcuts > a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem;
+  position: relative; overflow: visible; isolation: isolate; box-sizing: border-box;
+  height: 182px; margin-top: 36px; padding-top: 1rem; padding-bottom: 1rem;
+  border: 0; border-radius: 10px 10px 30px 30px; letter-spacing: .02em;
+  text-shadow: 0 2px 4px rgba(0,0,0,.55);
+  /* texture: dot grid + diagonal stripes over the role color */
+  background:
+    radial-gradient(rgba(255,255,255,.33) 1.2px, transparent 1.8px) 0 0 / 11px 11px,
+    repeating-linear-gradient(45deg, rgba(255,255,255,.11) 0 2px, transparent 2px 9px),
+    linear-gradient(165deg, var(--rt-b) 0%, var(--rt-a) 48%, var(--rt-deep) 100%);
+  box-shadow:
+    inset 0 3px 0 rgba(255,255,255,.56),
+    inset 0 -7px 0 var(--rt-deep),
+    0 14px 20px color-mix(in srgb, var(--rt-deep) 40%, transparent);
+  transition: transform .18s, filter .18s;
+}
+/* bag handle */
+.mk-box.mk-shortcuts > a::before {
+  content: ""; position: absolute; left: 50%; right: auto; top: -34px; width: 74px; height: 40px;
+  transform: translateX(-50%); box-sizing: border-box; background: none;
+  border: 8px solid var(--rt-lo); border-bottom: 0; border-radius: 40px 40px 0 0;
+}
+.mk-box.mk-shortcuts > a::after { display: none; }
+/* icon sits on a white medallion */
+.mk-box.mk-shortcuts > a i {
+  display: grid; place-items: center; font-style: normal; border-radius: 50%;
+  width: clamp(72px, 6.2vw, 100px); aspect-ratio: 1;
+  background: radial-gradient(circle at 35% 28%, #fff 0 45%, var(--rt-t2) 100%);
+  box-shadow:
+    0 0 0 4px rgba(255,255,255,.28),
+    inset 0 -5px 8px color-mix(in srgb, var(--rt-a) 28%, transparent),
+    0 7px 14px rgba(0,0,0,.35);
+}
+.mk-box.mk-shortcuts > a i img {
+  width: 68%; height: 68%; margin: 0;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.28));
+}
+.mk-box.mk-shortcuts > a:hover,
+.mk-box.mk-shortcuts > a:focus-visible { transform: translateY(-5px); filter: brightness(1.1) saturate(1.12); }
+.mk-box.mk-shortcuts > a:focus-visible { outline: 3px solid var(--rt-deep); outline-offset: 3px; }
+.mk-box.mk-shortcuts > a:active { transform: translateY(1px); }
+@media (max-width: 750px) {
+  .mk-box.mk-shortcuts { flex-wrap: wrap; }
+  .mk-box.mk-shortcuts > a { flex: 1 1 28%; }
+}
+
+/* ===== Other orange pieces on the home page follow the role too ===== */
+.mk-room {
+  background:
+    radial-gradient(rgba(255,255,255,.2) 1px, transparent 1.6px) 0 0 / 14px 14px,
+    radial-gradient(circle at 12% 20%, #ffffff33, transparent 40%),
+    linear-gradient(115deg, var(--rt-deep), var(--rt-a));
+}
+.mk-room h3 { color: var(--rt-t2); }
+.mk-room-btn.up { color: var(--rt-lo); }
+.mk-room-btn.up:hover { background: var(--rt-t2); }
+.mk-room.over { outline-color: var(--rt-t3); }
+.mk-app-card { background: linear-gradient(180deg, var(--rt-a) 0%, var(--rt-lo) 55%, var(--rt-deep) 100%); }
+.mk-app-tab { background: var(--rt-a); }
+.mk-edge-tab { background: linear-gradient(180deg, var(--rt-b), var(--rt-a) 60%, var(--rt-lo)); }
+
+/* ===== Hover: a line loads fast around the icon circle, then the circle pops up ===== */
+@property --rt-load { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.mk-box.mk-shortcuts > a i { position: relative; }
+.mk-box.mk-shortcuts > a i::after {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(#fff var(--rt-load), transparent 0);
+  /* keep only a 5px ring of the conic fill */
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  transition: --rt-load .2s ease-out;
+}
+.mk-box.mk-shortcuts > a:hover i::after,
+.mk-box.mk-shortcuts > a:focus-visible i::after { --rt-load: 360deg; transition-duration: .45s; transition-timing-function: ease-in-out; }
+.mk-box.mk-shortcuts > a:hover i,
+.mk-box.mk-shortcuts > a:focus-visible i { animation: rt-pop .4s ease-out .42s both; }
+@keyframes rt-pop { 0% { transform: none; } 55% { transform: translateY(-7px) scale(1.2); } 100% { transform: translateY(-4px) scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .mk-box.mk-shortcuts > a i::after { transition: none !important; }
+  .mk-box.mk-shortcuts > a:hover i, .mk-box.mk-shortcuts > a:focus-visible i { animation: none; }
+}
+
+/* ===== Bright glowing loading line: change --rt-ring to pick another color ===== */
+.mk-box.mk-shortcuts > a i { --rt-ring: #ffffff; }
+.mk-box.mk-shortcuts > a i::before,
+.mk-box.mk-shortcuts > a i::after {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--rt-ring) var(--rt-load), transparent 0);
+  transition: --rt-load .2s ease-out;
+}
+.mk-box.mk-shortcuts > a i::after {
+  inset: -11px;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+/* soft light around the line */
+.mk-box.mk-shortcuts > a i::before {
+  inset: -20px;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 12px), transparent 100%);
+          mask: radial-gradient(farthest-side, transparent calc(100% - 22px), #000 calc(100% - 12px), transparent 100%);
+}
+.mk-box.mk-shortcuts > a:hover i::before,
+.mk-box.mk-shortcuts > a:focus-visible i::before { --rt-load: 360deg; transition-duration: .45s; transition-timing-function: ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .mk-box.mk-shortcuts > a i::before { transition: none !important; }
+}
+
+/* ===== Bag texture: stitched leather (fine grain + dashed stitching) ===== */
+.mk-box.mk-shortcuts > a {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E"),
+    linear-gradient(165deg, var(--rt-b) 0%, var(--rt-a) 48%, var(--rt-deep) 100%);
+  background-blend-mode: overlay, normal;
+  outline: 2px dashed rgba(255,255,255,.7);
+  outline-offset: -9px;
+}
+
+
+/* =====================================================================
+   MODERN POLISH  (all roles) - subtle, safe refinements
+   ===================================================================== */
+html { scroll-behavior: smooth; }
+body[data-role] ::selection { background: color-mix(in srgb, var(--rt-a) 35%, transparent); }
+body[data-role] :focus-visible { outline: 2px solid var(--rt-a); outline-offset: 2px; }
+body[data-role] .btn { border-radius: 12px; font-weight: 650; letter-spacing: .005em; transition: transform .15s ease, box-shadow .2s ease, background-color .2s ease, color .2s ease, border-color .2s ease; }
+body[data-role] .btn:hover { transform: translateY(-1px); }
+body[data-role] .btn:active { transform: translateY(0); }
+body[data-role] .card, body[data-role] .stat-card { border-radius: 18px; }
+body[data-role] .stat-value { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+body[data-role] table { font-variant-numeric: tabular-nums; }
+body[data-role] .badge { border-radius: 999px; letter-spacing: .04em; font-weight: 700; }

@@ -1,0 +1,106 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">My Products (<%= products.length %>)</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Products you posted in <strong><%= shop.name %></strong>. Edit details, update stock or delete them here.
+      </p>
+    </div>
+
+    <% if (shop.approval_status === 'approved') { %>
+      <div style="display: flex; gap: 0.5rem;">
+        <a href="/seller/products/bulk" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+          <span>📁</span> Bulk CSV
+        </a>
+        <a href="/seller/products/new" class="btn btn-primary btn-sm">+ Add Product</a>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (products.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1rem;">
+      <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 1rem;">No products added yet.</p>
+      <% if (shop.approval_status === 'approved') { %>
+        <a href="/seller/products/new" class="btn btn-primary">Add Your First Product</a>
+      <% } else { %>
+        <span class="badge badge-low-stock">Awaiting Admin Approval</span>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Name & SKU</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock Qty</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% products.forEach(p => { %>
+            <tr>
+              <td style="width: 70px;">
+                <a href="/seller/products/<%= p.id %>/edit#picture_section" title="Click to manually change product picture" style="position: relative; display: inline-block;">
+                  <img src="<%= (p.image_url && p.image_url !== '/images/product-default.png') ? p.image_url : '/images/product-default.svg' %>" 
+                       onerror="this.onerror=null; this.src='/images/product-default.svg';" 
+                       alt="<%= p.name %>" 
+                       style="width: 54px; height: 54px; object-fit: cover; border-radius: 6px; background: #fff; border: 1px solid var(--border); transition: transform 0.15s ease;"
+                       onmouseover="this.style.transform='scale(1.08)'; this.style.borderColor='var(--primary)';"
+                       onmouseout="this.style.transform='scale(1)'; this.style.borderColor='var(--border)';">
+                  <span style="position: absolute; bottom: -2px; right: -2px; background: var(--primary); color: #fff; width: 18px; height: 18px; border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 3px rgba(0,0,0,0.2);">📷</span>
+                </a>
+              </td>
+              <td>
+                <strong><a href="/products/<%= p.id %>" target="_blank"><%= p.name %></a></strong>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: <%= p.sku %></div>
+              </td>
+              <td><%= p.category_name %></td>
+              <td>
+                <strong>Rs. <%= p.sale_price || p.price %></strong>
+                <% if (p.sale_price) { %><br><span class="old-price">Rs. <%= p.price %></span><% } %>
+              </td>
+              <td>
+                <form action="/seller/products/stock/update" method="POST" style="display:flex; align-items:center; gap:0.25rem;">
+                  <input type="hidden" name="productId" value="<%= p.id %>">
+                  <input type="number" name="newStock" value="<%= p.stock_qty %>" min="0" class="form-control" style="width:75px; padding:0.25rem 0.4rem;" required
+                         oninput="this.form.querySelector('button').className='btn btn-primary btn-sm'" onchange="if (this.checkValidity()) this.form.submit()">
+                  <button type="submit" class="btn btn-secondary btn-sm" title="Save Stock">Save</button>
+                </form>
+
+                <% if (p.stock_qty <= p.low_stock_threshold) { %>
+                  <div style="color: var(--danger); font-size: 0.75rem; font-weight: 700; margin-top: 0.2rem;">
+                    ⚠️ Low Stock (≤ <%= p.low_stock_threshold %>)
+                  </div>
+                <% } %>
+              </td>
+              <td>
+                <% if (p.is_active) { %>
+                  <span class="badge badge-in-stock">Active</span>
+                <% } else { %>
+                  <span class="badge badge-low-stock">Hidden</span>
+                <% } %>
+              </td>
+              <td>
+                <div style="display: flex; gap: 0.35rem; align-items: center;">
+                  <a href="/seller/products/<%= p.id %>/edit#picture_section" class="btn btn-sm" style="background: #e2e5d8; color: #2a2f25; padding: 0.25rem 0.45rem; font-size: 0.8rem;" title="Manually Select / Change Picture">📷 Picture</a>
+                  <a href="/seller/products/<%= p.id %>/edit" class="btn btn-secondary btn-sm">Edit</a>
+                  <form action="/seller/products/<%= p.id %>/delete" method="POST" onsubmit="return confirm('Delete this product permanently?');" style="margin: 0;">
+                    <button type="submit" class="btn btn-danger btn-sm">✕</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

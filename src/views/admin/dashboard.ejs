@@ -1,0 +1,149 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">Platform Administration</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Supervising the Shopping Wopping Marketplace
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="/admin/progress" class="btn btn-primary btn-sm">📈 Progress</a>
+      <a href="/admin/sales" class="btn btn-secondary btn-sm">🔥 Sales Manager</a>
+      <a href="/admin/products" class="btn btn-secondary btn-sm">📦 All Products by Seller</a>
+      <a href="/admin/settings" class="btn btn-secondary btn-sm">⚙️ Platform Settings</a>
+      <a href="/admin/audit-logs" class="btn btn-secondary btn-sm">🛡️ View Audit Trail</a>
+    </div>
+  </div>
+
+  <!-- Platform Metrics Row (FR-71) -->
+  <div class="metrics-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Platform Sales</div>
+      <div class="stat-value">Rs. <%= metrics.totalSales %></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Commission Earned</div>
+      <div class="stat-value" style="color: var(--secondary);">Rs. <%= metrics.totalCommission %></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Orders Placed</div>
+      <div class="stat-value"><%= metrics.totalOrders %></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Registered Users</div>
+      <div class="stat-value"><%= metrics.totalUsers %></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Shops Listed</div>
+      <div class="stat-value"><%= metrics.totalShops %></div>
+    </div>
+  </div>
+
+  <!-- Pending Vendor Approvals (FR-17, BR-5) -->
+  <% if (pendingSellers.length > 0) { %>
+    <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid var(--warning);">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <h3 style="color: var(--warning); font-size: 1.15rem;">
+          ⚠️ Pending Vendor Onboarding Applications (<%= pendingSellers.length %>)
+        </h3>
+        <a href="/admin/sellers" class="btn btn-secondary btn-sm">Review All Vendors</a>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Shop Name</th>
+              <th>Seller Name</th>
+              <th>Email & Phone</th>
+              <th>Address</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% pendingSellers.forEach(s => { %>
+              <tr>
+                <td><strong><%= s.name %></strong></td>
+                <td><%= s.seller_name %></td>
+                <td><%= s.seller_email %><br><small><%= s.phone %></small></td>
+                <td><%= s.address %></td>
+                <td>
+                  <div style="display: flex; gap: 0.35rem;">
+                    <form action="/admin/sellers/<%= s.id %>/approve" method="POST">
+                      <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                    </form>
+                    <form action="/admin/sellers/<%= s.id %>/reject" method="POST" onsubmit="return confirm('Reject this shop application?');">
+                      <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+
+  <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 1.5rem; margin-top: 1.5rem;">
+    <!-- Recent Orders -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3>Recent Orders Across Shops</h3>
+        <a href="/admin/orders" class="btn btn-secondary btn-sm">View All Orders</a>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Store</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% recentOrders.forEach(o => { %>
+              <tr>
+                <td><strong><%= o.order_number %></strong></td>
+                <td><%= o.shop_name %></td>
+                <td style="font-weight: 700;">Rs. <%= parseFloat(o.total_amount).toFixed(2) %></td>
+                <td><span class="badge badge-<%= o.status %>"><%= o.status.replace('_', ' ') %></span></td>
+                <td style="font-size: 0.8rem; color: var(--text-muted);"><%= new Date(o.placed_at).toLocaleDateString() %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live Audit Trail Snippet (FR-21, NFR-8) -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3>Recent Security & Audit Logs</h3>
+        <a href="/admin/audit-logs" class="btn btn-secondary btn-sm">Full Trail</a>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+        <% recentAuditLogs.forEach(l => { %>
+          <div style="padding: 0.5rem; background: var(--bg-body); border-radius: 4px; font-size: 0.8rem;">
+            <div style="display: flex; justify-content: space-between; font-weight: 600;">
+              <span><%= l.action %></span>
+              <span style="color: var(--text-muted); font-size: 0.75rem;"><%= new Date(l.created_at).toLocaleTimeString() %></span>
+            </div>
+            <div style="color: var(--text-muted); margin-top: 0.15rem;">
+              User: <%= l.user_name || 'System' %> (<%= l.user_role || 'guest' %>) • Entity: <%= l.entity_type %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

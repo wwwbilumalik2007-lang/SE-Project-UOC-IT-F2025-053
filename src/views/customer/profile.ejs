@@ -1,0 +1,171 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 800px; margin: 1.5rem auto;">
+  <h1 style="font-size: 1.6rem; margin-bottom: 1.25rem;">My Account & Saved Addresses</h1>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-weight: 500;">
+      ⚠️ <%= error %>
+    </div>
+  <% } %>
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div style="background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-weight: 500;">
+      ✓ <%= success %>
+    </div>
+  <% } %>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: flex-start;">
+    <!-- Profile Info Form -->
+    <div class="card" style="padding: 1.25rem;">
+      <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Profile Details</h3>
+      
+      <form action="/customer/profile" method="POST">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input type="text" id="name" name="name" value="<%= user.name %>" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" value="<%= user.email %>" class="form-control" readonly style="background: #f0f0f0;">
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Phone Number</label>
+          <input type="tel" id="phone" name="phone" value="<%= user.phone %>" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="language">Preferred Language</label>
+          <select id="language" name="language" class="form-control">
+            <option value="en" <%= user.language === 'en' ? 'selected' : '' %>>English</option>
+            <option value="ur" <%= user.language === 'ur' ? 'selected' : '' %>>اردو (Urdu)</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Save Changes</button>
+      </form>
+    </div>
+
+    <!-- Saved Addresses -->
+    <div class="card" style="padding: 1.25rem;">
+      <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Saved Delivery Addresses (Anywhere in Pakistan)</h3>
+
+      <% if (addresses.length === 0) { %>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">No saved addresses yet.</p>
+      <% } else { %>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <% addresses.forEach(a => { %>
+            <div style="padding: 0.75rem; background: var(--bg-body); border-radius: var(--radius); border: 1px solid var(--border);">
+              <div style="display: flex; justify-content: space-between;">
+                <strong><%= a.recipient_name %></strong>
+                <% if (a.is_default) { %><span class="badge badge-in-stock">Default</span><% } %>
+              </div>
+              <div style="font-size: 0.85rem; color: var(--text-main); margin-top: 0.25rem;">
+                <%= a.address_line %>, <strong><%= a.city %></strong>
+              </div>
+              <div style="font-size: 0.75rem; color: var(--text-muted);">📞 <%= a.phone %></div>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <h4 style="font-size: 0.95rem; margin-bottom: 0.5rem;">+ Add New Address</h4>
+      <form action="/customer/addresses/add" method="POST">
+        <div class="form-group">
+          <input type="text" name="recipient_name" class="form-control" placeholder="Recipient Name" required>
+        </div>
+        <div class="form-group">
+          <input type="tel" name="phone" class="form-control" placeholder="Recipient Phone (03**-*******)" required>
+        </div>
+        <div class="form-group">
+          <input type="text" name="address_line" class="form-control" placeholder="Whole Delivery Address (House/Flat #, Street #, Area / Sector)" required minlength="8">
+        </div>
+        <div class="form-group">
+          <input type="text" name="city" list="profile_pakistan_cities" class="form-control" placeholder="City / District (e.g. Islamabad, Lahore, Karachi, Chakwal)" required>
+          <datalist id="profile_pakistan_cities">
+            <option value="Islamabad">
+            <option value="Rawalpindi">
+            <option value="Lahore">
+            <option value="Karachi">
+            <option value="Faisalabad">
+            <option value="Multan">
+            <option value="Peshawar">
+            <option value="Quetta">
+            <option value="Sialkot">
+            <option value="Gujranwala">
+            <option value="Chakwal">
+            <option value="Sargodha">
+            <option value="Bahawalpur">
+            <option value="Abbottabad">
+            <option value="Gujrat">
+            <option value="Sukkur">
+            <option value="Hyderabad">
+            <option value="Jhelum">
+            <option value="Wah Cantt">
+            <option value="Mardan">
+            <option value="Rahim Yar Khan">
+            <option value="Sheikhupura">
+            <option value="Dera Ghazi Khan">
+            <option value="Okara">
+            <option value="Mirpur">
+            <option value="Muzaffarabad">
+          </datalist>
+        </div>
+        <div class="form-group">
+          <input type="text" name="landmark" class="form-control" placeholder="Nearby Landmark (optional)">
+        </div>
+        <div style="margin-bottom: 0.75rem;">
+          <input type="checkbox" id="is_default" name="is_default" value="1">
+          <label for="is_default" style="font-size: 0.85rem;">Set as default address</label>
+        </div>
+        <button type="submit" class="btn btn-secondary btn-sm btn-block">Save Address</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Security & Privacy Governance (FR-77, FR-78, BR-25) -->
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 1.5rem;">
+    <!-- Two-Factor Authentication -->
+    <div class="card" style="padding: 1.25rem;">
+      <h3 style="margin-top: 0; margin-bottom: 0.5rem; font-size: 1.05rem;">🔐 Two-Factor Authentication</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+        Add extra sign-in protection using time-based one-time passwords (TOTP RFC 6238).
+      </p>
+
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          Status: 
+          <% if (user.two_factor_enabled) { %>
+            <span class="badge" style="background: #e8f5e9; color: #2e7d32; font-weight: 700;">Enabled</span>
+          <% } else { %>
+            <span class="badge" style="background: #fee2e2; color: #b91c1c;">Disabled</span>
+          <% } %>
+        </div>
+        <a href="/auth/2fa/setup" class="btn btn-secondary btn-sm">Configure 2FA</a>
+      </div>
+    </div>
+
+    <!-- GDPR Privacy & Data Governance -->
+    <div class="card" style="padding: 1.25rem;">
+      <h3 style="margin-top: 0; margin-bottom: 0.5rem; font-size: 1.05rem;">🛡️ Privacy & Account Controls</h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+        Download your personal marketplace data or request irreversible account closure.
+      </p>
+
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <a href="/customer/profile/export-data" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+          <span>📥</span> Export My Data (JSON)
+        </a>
+
+        <form action="/customer/profile/delete-account" method="POST" style="margin: 0;" onsubmit="return confirm('CAUTION: Are you sure you want to delete your account? All personal records will be anonymized per GDPR standards. This action is irreversible.');">
+          <button type="submit" class="btn btn-danger btn-sm" style="background: #fee2e2; border-color: #fca5a5; color: #b91c1c;">
+            ✕ Delete My Account
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

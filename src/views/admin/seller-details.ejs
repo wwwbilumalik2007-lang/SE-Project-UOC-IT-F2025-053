@@ -1,0 +1,93 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <a href="/admin/sellers" style="font-size: 0.85rem;">&larr; Back to vendors</a>
+      <h1 style="font-size: 1.6rem; margin-top: 0.25rem;"><%= shop.name %></h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">Seller details and everything this seller has posted.</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <a href="/admin/products?shop=<%= shop.id %>" class="btn btn-secondary btn-sm">Open in product list</a>
+      <a href="/admin/users" class="btn btn-secondary btn-sm">Block / unblock account</a>
+    </div>
+  </div>
+
+  <div class="metrics-row">
+    <div class="stat-card"><div class="stat-label">Products posted</div><div class="stat-value"><%= products.length %></div></div>
+    <div class="stat-card"><div class="stat-label">Active products</div><div class="stat-value"><%= products.filter(function (p) { return p.is_active; }).length %></div></div>
+    <div class="stat-card"><div class="stat-label">Orders received</div><div class="stat-value"><%= orderStats.orders %></div></div>
+    <div class="stat-card"><div class="stat-label">Order value</div><div class="stat-value">Rs. <%= Number(orderStats.sales).toLocaleString() %></div></div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin: 1.25rem 0;">
+    <div class="card" style="padding: 1.1rem;">
+      <h3 style="margin-bottom: 0.6rem;">Seller account</h3>
+      <% if (seller) { %>
+        <p><strong>Name:</strong> <%= seller.name %></p>
+        <p><strong>Login email:</strong> <%= seller.email %></p>
+        <p><strong>Phone:</strong> <%= seller.phone %></p>
+        <p><strong>Account status:</strong>
+          <span class="badge badge-<%= seller.status === 'active' ? 'in-stock' : 'low-stock' %>"><%= seller.status.toUpperCase() %></span>
+          <% if (seller.is_high_risk) { %> <span class="badge badge-low-stock">HIGH RISK</span><% } %>
+        </p>
+        <p><strong>Joined:</strong> <%= new Date(seller.created_at).toLocaleDateString() %></p>
+        <p><strong>Last active:</strong> <%= seller.last_activity ? new Date(seller.last_activity).toLocaleString() : 'Never' %></p>
+      <% } else { %>
+        <p style="color: var(--text-muted);">Seller account not found.</p>
+      <% } %>
+    </div>
+
+    <div class="card" style="padding: 1.1rem;">
+      <h3 style="margin-bottom: 0.6rem;">Shop</h3>
+      <p><strong>Name:</strong> <%= shop.name %></p>
+      <p><strong>Approval:</strong>
+        <span class="badge badge-<%= shop.approval_status === 'approved' ? 'in-stock' : (shop.approval_status === 'pending' ? 'packed' : 'low-stock') %>"><%= shop.approval_status.toUpperCase() %></span>
+      </p>
+      <% if (shop.rejection_reason) { %><p><strong>Rejection reason:</strong> <%= shop.rejection_reason %></p><% } %>
+      <p><strong>Phone:</strong> <%= shop.phone %></p>
+      <p><strong>Address:</strong> <%= shop.address %></p>
+      <p><strong>Rating:</strong> <%= Number(shop.avg_rating) > 0 ? ('★ ' + shop.avg_rating + ' (' + shop.total_reviews + ' reviews)') : 'No reviews yet' %></p>
+      <% if (shop.description) { %><p><strong>About:</strong> <%= shop.description %></p><% } %>
+      <p><strong>Registered:</strong> <%= new Date(shop.created_at).toLocaleDateString() %></p>
+      <div style="display: flex; gap: 0.35rem; margin-top: 0.75rem;">
+        <% if (shop.approval_status !== 'approved') { %>
+          <form action="/admin/sellers/<%= shop.id %>/approve" method="POST"><button type="submit" class="btn btn-success btn-sm">Approve</button></form>
+        <% } %>
+        <% if (shop.approval_status !== 'rejected') { %>
+          <form action="/admin/sellers/<%= shop.id %>/reject" method="POST" onsubmit="return confirm('Reject this vendor?');"><button type="submit" class="btn btn-danger btn-sm">Reject</button></form>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <h2 style="font-size: 1.25rem; margin-bottom: 0.75rem;">Products posted by this seller (<%= products.length %>)</h2>
+  <% if (products.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 2rem 1rem; color: var(--text-muted);">This seller has not posted any products yet.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table>
+        <thead><tr><th>Image</th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead>
+        <tbody>
+          <% products.forEach(function (p) { %>
+            <tr>
+              <td style="width: 64px;">
+                <img src="<%= (p.image_url && p.image_url !== '/images/product-default.png') ? p.image_url : '/images/product-default.svg' %>"
+                     onerror="this.onerror=null; this.src='/images/product-default.svg';" alt=""
+                     style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: #fff;">
+              </td>
+              <td><strong><a href="/products/<%= p.id %>" target="_blank"><%= p.name %></a></strong>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: <%= p.sku %> • Added <%= new Date(p.created_at).toLocaleDateString() %></div></td>
+              <td><%= p.category_name %></td>
+              <td>Rs. <%= Number(p.price).toLocaleString() %></td>
+              <td><%= p.stock_qty %></td>
+              <td><span class="badge badge-<%= p.is_active ? 'in-stock' : 'low-stock' %>"><%= p.is_active ? 'ACTIVE' : 'HIDDEN' %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

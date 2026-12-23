@@ -1,0 +1,29 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem; max-width: 900px;">
+  <a href="/admin/products" style="font-size: 0.85rem;">&larr; Back to products</a>
+  <h1 style="font-size: 1.6rem; margin: 0.25rem 0 1rem;">Load latest products</h1>
+
+  <% if (result.applied && result.ok) { %>
+    <div class="card" style="border-left: 4px solid #2f6a3d; padding: 0.9rem 1rem; margin-bottom: 1rem;">
+      <strong>✅ Done.</strong> Old products were removed and the latest products now belong to the sellers listed below.
+    </div>
+  <% } else if (result.ok) { %>
+    <div class="card" style="border-left: 4px solid var(--primary); padding: 0.9rem 1rem; margin-bottom: 1rem;">
+      <strong>Preview only.</strong> Nothing was changed yet. Go back and press the red button to apply it.
+    </div>
+  <% } else { %>
+    <div class="card" style="border-left: 4px solid var(--danger); padding: 0.9rem 1rem; margin-bottom: 1rem;">
+      <strong>⚠️ Something went wrong.</strong> Read the details below. If you need help, send me this screen.
+    </div>
+  <% } %>
+
+  <pre class="card" style="padding: 1rem; white-space: pre-wrap; font-size: 0.85rem; line-height: 1.5;"><%= result.lines.join('\n') %></pre>
+
+  <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+    <a href="/admin/products" class="btn btn-primary btn-sm">See all products by seller</a>
+    <a href="/admin/sellers" class="btn btn-secondary btn-sm">Vendors &amp; Shops</a>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

@@ -1,0 +1,46 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 650px; margin: 2rem auto;">
+  <div class="card" style="padding: 1.5rem;">
+    <h2 style="margin-bottom: 0.5rem;">Storefront Settings</h2>
+    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
+      Customize your shop name, contact number, and physical store address in Chakwal.
+    </p>
+
+    <form action="/seller/shop" method="POST" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="name">Shop / Business Name *</label>
+        <input type="text" id="name" name="name" value="<%= shop ? shop.name : '' %>" class="form-control" placeholder="e.g. Pehlwan Sweets House" required>
+      </div>
+
+      <div class="form-group">
+        <label for="description">About Your Shop</label>
+        <textarea id="description" name="description" rows="3" class="form-control" placeholder="Describe your specialties, history, or quality promise"><%= shop ? shop.description : '' %></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="address">Physical Store Address in Chakwal *</label>
+        <input type="text" id="address" name="address" value="<%= shop ? shop.address : '' %>" class="form-control" placeholder="Shop #, Plaza, Road (e.g. Talagang Road, Bhaun Chowk)" required>
+      </div>
+
+      <div class="form-group">
+        <label for="phone">Business Contact Phone *</label>
+        <input type="tel" id="phone" name="phone" value="<%= shop ? shop.phone : '' %>" class="form-control" placeholder="03**-*******" required>
+      </div>
+
+      <div class="form-group">
+        <label for="logo">Shop Logo / Photo (JPG/PNG under 5 MB)</label>
+        <input type="file" id="logo" name="logo" class="form-control" accept="image/*">
+        <% if (shop && shop.logo_url) { %>
+          <div style="margin-top: 0.5rem;">
+            <img src="<%= shop.logo_url %>" alt="Current Logo" style="max-height: 60px; border-radius: 4px;">
+          </div>
+        <% } %>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Save Storefront Profile</button>
+    </form>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

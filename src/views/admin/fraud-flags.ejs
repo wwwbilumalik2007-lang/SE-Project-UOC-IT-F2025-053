@@ -1,0 +1,84 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 1050px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="font-size: 1.6rem; margin: 0;">Fraud Detection & High-Risk Management</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+        Automated flagging for repeated uncollected COD orders, velocity abuse, and risky buyer behavior.
+      </p>
+    </div>
+    <a href="/admin/dashboard" class="btn btn-secondary btn-sm">← Admin Dashboard</a>
+  </div>
+
+  <% if (flaggedUsers.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1.5rem;">
+      <div style="font-size: 3rem; margin-bottom: 0.5rem;">🛡️</div>
+      <h3>No High-Risk Accounts Detected</h3>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Zero customers are currently flagged for abusive COD rejection patterns or payment fraud.
+      </p>
+    </div>
+  <% } else { %>
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="table-responsive">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="background: #f6f4ec; border-bottom: 2px solid var(--border);">
+              <th style="padding: 0.85rem 1rem; text-align: left;">Customer</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Failed COD Orders</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Uncollected Value</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Cancellations</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Risk Level</th>
+              <th style="padding: 0.85rem 1rem; text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% flaggedUsers.forEach(u => { %>
+              <tr style="border-bottom: 1px solid var(--border); <%= u.is_high_risk ? 'background: #fff5f5;' : '' %>">
+                <td style="padding: 0.85rem 1rem;">
+                  <strong><%= u.name %></strong>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);"><%= u.email %> | <%= u.phone %></div>
+                </td>
+                <td style="padding: 0.85rem 1rem;">
+                  <span style="font-weight: 700; color: <%= u.failed_cod_count >= 2 ? '#b91c1c' : '#b45309' %>;">
+                    <%= u.failed_cod_count %> order(s)
+                  </span>
+                  <% if (u.failed_cod_count >= 2) { %>
+                    <span class="badge" style="background: #fee2e2; color: #b91c1c; font-size: 0.7rem; margin-left: 0.25rem;">COD BLOCKED</span>
+                  <% } %>
+                </td>
+                <td style="padding: 0.85rem 1rem; font-weight: 600;">
+                  Rs. <%= parseFloat(u.failed_cod_amount || 0).toFixed(2) %>
+                </td>
+                <td style="padding: 0.85rem 1rem; font-size: 0.85rem;">
+                  <%= u.cancelled_orders %> / <%= u.total_orders %> (<%= u.total_orders > 0 ? Math.round((u.cancelled_orders / u.total_orders) * 100) : 0 %>%)
+                </td>
+                <td style="padding: 0.85rem 1rem;">
+                  <% if (u.is_high_risk) { %>
+                    <span class="badge" style="background: #ef4444; color: white;">HIGH RISK</span>
+                  <% } else { %>
+                    <span class="badge" style="background: #f59e0b; color: white;">WATCHLIST</span>
+                  <% } %>
+                </td>
+                <td style="padding: 0.85rem 1rem; text-align: right;">
+                  <div style="display: inline-flex; gap: 0.4rem;">
+                    <form action="/admin/fraud-flags/toggle" method="POST" style="margin: 0;">
+                      <input type="hidden" name="userId" value="<%= u.id %>">
+                      <input type="hidden" name="isHighRisk" value="<%= u.is_high_risk ? '0' : '1' %>">
+                      <button type="submit" class="btn <%= u.is_high_risk ? 'btn-secondary' : 'btn-danger' %> btn-sm" style="font-size: 0.75rem; padding: 0.35rem 0.65rem;">
+                        <%= u.is_high_risk ? 'Clear High Risk' : 'Flag High Risk' %>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

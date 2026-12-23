@@ -1,0 +1,28 @@
+<%- include('../layouts/header') %>
+
+<div class="notif-page">
+  <div class="notif-head">
+    <h1>🔔 Notifications</h1>
+    <% if (notifications.some(n => !n.is_read)) { %>
+      <form method="POST" action="/notifications/read-all">
+        <button type="submit" class="btn btn-secondary btn-sm">Mark all as read</button>
+      </form>
+    <% } %>
+  </div>
+
+  <% if (!notifications.length) { %>
+    <div class="notif-empty">You have no notifications yet.</div>
+  <% } else { %>
+    <% notifications.forEach(n => { %>
+      <form method="POST" action="/notifications/<%= n.id %>/read" class="notif-form">
+        <button type="submit" class="notif-item <%= n.is_read ? '' : 'unread' %>">
+          <span class="notif-title"><%= n.title %><% if (!n.is_read) { %> <i class="notif-dot"></i><% } %></span>
+          <span class="notif-msg"><%= n.message %></span>
+          <span class="notif-time"><%= new Date(n.created_at).toLocaleString() %></span>
+        </button>
+      </form>
+    <% }) %>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

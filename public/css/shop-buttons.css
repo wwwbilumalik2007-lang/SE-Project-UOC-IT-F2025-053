@@ -1,0 +1,75 @@
+/* =====================================================================
+   shop-buttons.css - app-style buttons: card heart and +, filter pills,
+   back / clear, grid toggle and the floating bar.
+   ===================================================================== */
+
+/* Back and clear */
+.sb-back { flex: none; background: none; border: 0; color: #fff; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
+.sb-back:hover { background: rgba(255,255,255,.12); }
+[dir="rtl"] .sb-back svg { transform: scaleX(-1); }
+.sb-clear { flex: none; width: 24px; height: 24px; margin-inline-end: 6px; border: 0; border-radius: 50%; background: #9aa4b2; color: #2c3643; font: 700 18px/1 var(--ent-font); cursor: pointer; }
+.sb-clear[hidden] { display: none; }
+
+/* Filter pills */
+.sb-filters { display: flex; flex-wrap: wrap; gap: .7rem; margin: 0 0 1rem; }
+.sb-pill { position: relative; }
+.sb-pill > summary { list-style: none; display: inline-flex; align-items: center; gap: .4rem; height: 44px; padding: 0 1.2rem; border: 1.5px solid #d8d8dc; border-radius: 999px; background: #fff; color: #111; font-weight: 500; cursor: pointer; user-select: none; }
+.sb-pill > summary::-webkit-details-marker { display: none; }
+.sb-pill > summary:hover, .sb-pill[open] > summary, .sb-pill > summary.on { border-color: #111; }
+.sb-pill > summary.sb-round { position: relative; width: 44px; padding: 0; justify-content: center; }
+.sb-round b { position: absolute; top: -5px; inset-inline-end: -5px; background: #111; color: #fff; border-radius: 999px; font-size: .68rem; padding: 1px 6px; }
+.sb-menu { position: absolute; z-index: 40; top: calc(100% + 8px); inset-inline-start: 0; min-width: 240px; max-height: 320px; overflow-y: auto; padding: .6rem; background: #fff; border: 1px solid #e6e6e6; border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,.14); }
+.sb-menu label { display: flex; align-items: center; gap: .6rem; padding: .5rem .6rem; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+.sb-menu label:hover { background: #f4f4f6; }
+.sb-menu input[type="radio"], .sb-menu input[type="checkbox"] { accent-color: #111; }
+.sb-menu > a { display: block; padding: .5rem .6rem; color: #111; text-decoration: underline; }
+.sb-range { display: flex; gap: .5rem; padding: .3rem; }
+.sb-range input { width: 110px; }
+.sb-apply { width: calc(100% - .6rem); margin: .3rem; height: 40px; border: 0; border-radius: 999px; background: #111; color: #fff; font-weight: 700; cursor: pointer; }
+
+/* Result count and grid toggle */
+.sb-results { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; color: #6b7280; }
+.sb-results button { background: none; border: 0; width: 40px; height: 40px; border-radius: 10px; color: #111; display: grid; place-items: center; cursor: pointer; }
+.sb-results button:hover, .sb-results button[aria-pressed="true"] { background: #f0f0f2; }
+
+/* Product card */
+.card-grid.sb-grid { grid-template-columns: repeat(auto-fill, minmax(clamp(220px, 15vw, 290px), 1fr)) !important; gap: 1.8rem 1.1rem !important; }
+.card-grid.sb-grid.large { grid-template-columns: repeat(auto-fill, minmax(clamp(320px, 23vw, 440px), 1fr)) !important; }
+body:not([data-area="admin"]) .product-card.sb-card,
+body:not([data-area="admin"]) main .product-card.sb-card:hover { display: flex; flex-direction: column; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; transform: none; }
+.sb-media { position: relative; aspect-ratio: 1 / 1; background: #f3f3f4; border-radius: 18px; overflow: hidden; margin-bottom: .75rem; }
+.sb-media > a { display: block; width: 100%; height: 100%; }
+.sb-media img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transition: transform .25s; }
+.sb-card:hover .sb-media img { transform: scale(1.04); }
+.sb-off { position: absolute; top: 12px; inset-inline-start: 12px; background: #d92d20; color: #fff; font-weight: 700; font-size: .85rem; padding: .25rem .6rem; border-radius: 8px; }
+.sb-heart-form, .sb-add-form { position: absolute; margin: 0; }
+.sb-heart-form { top: 8px; inset-inline-end: 8px; }
+.sb-add-form { bottom: 10px; inset-inline-end: 10px; }
+.sb-heart, .sb-add { width: 46px; height: 46px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #111; transition: transform .12s; }
+.sb-heart { background: rgba(255,255,255,.88); }
+.sb-heart svg { fill: transparent; }
+.sb-heart[aria-pressed="true"] { color: #d92d20; }
+.sb-heart[aria-pressed="true"] svg { fill: currentColor; }
+.sb-add { background: #fff; box-shadow: 0 3px 12px rgba(0,0,0,.14); }
+.sb-add.done { background: #111; color: #fff; }
+.sb-heart:hover, .sb-add:hover { transform: scale(1.1); }
+.sb-heart:active, .sb-add:active { transform: scale(.94); }
+.sb-add:disabled, .sb-heart:disabled { cursor: wait; }
+.sb-soldout { position: absolute; bottom: 12px; inset-inline-end: 12px; background: #fff; color: #555; font-weight: 700; font-size: .85rem; padding: .35rem .7rem; border-radius: 999px; }
+.sb-card h3 { font-size: 1.05rem; line-height: 1.35; margin: 0 0 .15rem; }
+body:not([data-area="admin"]) .sb-card h3 a { color: #111 !important; font-weight: 500; text-decoration: none; }
+.sb-price strong { font-size: 1.15rem; font-weight: 800; color: #d92d20; }
+.sb-price.sale strong { color: #d92d20; }
+.sb-price s { color: #8b8f96; margin-inline-start: .45rem; font-size: .95rem; }
+.sb-meta { color: #6b7280; font-size: .9rem; }
+.sb-meta em { font-style: normal; color: #b45309; font-weight: 700; }
+
+.sb-toast { position: fixed; z-index: 61; bottom: 28px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; padding: .65rem 1.1rem; border-radius: 999px; font-weight: 500; max-width: 90vw; }
+.sb-toast[hidden] { display: none; }
+
+/* Phones show the 1280px desktop page scaled down, so enlarge the small touch targets */
+@media (hover: none) and (pointer: coarse) {
+  .sb-toast { zoom: 2; bottom: 28px; }
+  .sb-heart, .sb-add { width: 68px; height: 68px; }
+  .sb-heart svg, .sb-add svg { width: 34px; height: 34px; }
+}

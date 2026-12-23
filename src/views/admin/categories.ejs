@@ -1,0 +1,77 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">Product Categories Management</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Define and organize marketplace product classifications.
+      </p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; align-items: flex-start;">
+    <!-- Categories List -->
+    <div class="card" style="padding: 1.25rem;">
+      <h3>Current Categories (<%= categories.length %>)</h3>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Category Name</th>
+              <th>Commission Rate (%)</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% categories.forEach(c => { %>
+              <tr>
+                <td>
+                  <strong><%= c.name %></strong>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);"><%= c.description || 'No description' %></div>
+                </td>
+                <td><%= parseFloat(c.commission_rate).toFixed(1) %>%</td>
+                <td>
+                  <span class="badge badge-<%= c.is_active ? 'in-stock' : 'low-stock' %>">
+                    <%= c.is_active ? 'Active' : 'Disabled' %>
+                  </span>
+                </td>
+                <td>
+                  <form action="/admin/categories/<%= c.id %>/delete" method="POST" onsubmit="return confirm('Delete this category? (Will fail if products belong to it)');">
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Create Category Form -->
+    <div class="card" style="padding: 1.25rem;">
+      <h3 style="margin-bottom: 1rem;">+ Add New Category</h3>
+      <form action="/admin/categories/create" method="POST">
+        <div class="form-group">
+          <label for="name">Category Name *</label>
+          <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Traditional Pottery" required>
+        </div>
+
+        <div class="form-group">
+          <label for="commission_rate">Platform Commission Rate (%)</label>
+          <input type="number" step="0.1" min="0" max="100" id="commission_rate" name="commission_rate" value="5.0" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label for="description">Description</label>
+          <textarea id="description" name="description" rows="2" class="form-control" placeholder="Short description for shoppers"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create Category</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

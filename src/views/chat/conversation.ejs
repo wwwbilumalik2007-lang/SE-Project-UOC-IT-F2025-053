@@ -1,0 +1,72 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 800px; margin: 1.5rem auto; padding: 0 1rem;">
+  <!-- Chat Header -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
+    <div style="display: flex; align-items: center; gap: 0.75rem;">
+      <a href="/chat" style="color: var(--text-muted); font-size: 1.2rem; text-decoration: none;">←</a>
+      <div>
+        <h2 style="font-size: 1.2rem; margin: 0;"><%= counterpart.name %></h2>
+        <div style="font-size: 0.8rem; color: #16a34a;">● Active In-App Conversation</div>
+      </div>
+    </div>
+    <% if (order) { %>
+      <div>
+        <a href="/customer/orders/<%= order.id %>" class="btn btn-secondary btn-sm">View Order Receipt</a>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Order Context Banner if Order-Linked -->
+  <% if (order) { %>
+    <div style="background: #eef2e8; border: 1px solid #cbd5bd; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem;">
+      <div>
+        <strong>Regarding Order #<%= order.order_number %></strong>
+        <div style="color: var(--text-muted); font-size: 0.8rem;">Total: Rs. <%= parseFloat(order.total_amount).toFixed(2) %> | Placed: <%= new Date(order.placed_at).toLocaleDateString() %></div>
+      </div>
+      <span class="badge badge-<%= order.status %>"><%= order.status.replace('_', ' ').toUpperCase() %></span>
+    </div>
+  <% } %>
+
+  <!-- Messages Container -->
+  <div class="card" style="padding: 1.25rem; height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; background: #f6f4ec;" id="messagesBox">
+    <% if (messages.length === 0) { %>
+      <div style="text-align: center; color: var(--text-muted); margin: auto; font-size: 0.9rem;">
+        No messages yet. Send a message below to start the conversation!
+      </div>
+    <% } else { %>
+      <% messages.forEach(m => { %>
+        <% const isMe = m.sender_id === currentUserId; %>
+        <div style="display: flex; flex-direction: column; align-items: <%= isMe ? 'flex-end' : 'flex-start' %>;">
+          <div style="max-width: 75%; padding: 0.65rem 0.95rem; border-radius: 12px; font-size: 0.9rem; line-height: 1.4; <%= isMe ? 'background: var(--primary); color: white; border-bottom-right-radius: 2px;' : 'background: white; color: var(--text); border: 1px solid #e2e5d8; border-bottom-left-radius: 2px;' %>">
+            <%= m.message %>
+          </div>
+          <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.2rem; padding: 0 0.25rem;">
+            <%= new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) %>
+            <% if (isMe && m.is_read) { %>
+              <span style="color: #5b6b4f; margin-left: 0.2rem;">✓✓</span>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <!-- Message Send Box -->
+  <form action="/chat/send" method="POST" id="chatForm" style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+    <input type="hidden" name="receiver_id" value="<%= counterpart.id %>">
+    <% if (order) { %>
+      <input type="hidden" name="order_id" value="<%= order.id %>">
+    <% } %>
+    <input type="text" name="message" id="msgInput" placeholder="Type your message or inquiry here..." class="form-control" style="flex: 1; padding: 0.75rem; border: 1px solid #cbd2bc; border-radius: 8px;" autocomplete="off" required>
+    <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.25rem;">Send</button>
+  </form>
+</div>
+
+<script>
+  // Scroll to bottom
+  const box = document.getElementById('messagesBox');
+  if (box) box.scrollTop = box.scrollHeight;
+</script>
+
+<%- include('../layouts/footer') %>

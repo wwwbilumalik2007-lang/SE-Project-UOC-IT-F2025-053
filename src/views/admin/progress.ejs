@@ -1,0 +1,256 @@
+<%- include('../layouts/header') %>
+<link rel="stylesheet" href="/css/admin-progress.css?v=1">
+<%
+  const compact = (n) => {
+    n = Number(n) || 0;
+    if (n >= 1e7) return (n / 1e7).toFixed(2).replace(/\.?0+$/, '') + ' Cr';
+    if (n >= 1e6) return (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+    return String(Math.round(n));
+  };
+  const full = (n) => 'Rs. ' + (Number(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const fmt = (d) => new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const dur = (ms) => {
+    ms = Math.max(0, ms);
+    const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+    return d > 0 ? d + 'd ' + h + 'h' : h + 'h ' + String(m).padStart(2, '0') + 'm';
+  };
+  const stateLabel = { live: 'Live now', pre_sale: 'Countdown', upcoming: 'Upcoming', ended: 'Ended', off: 'Off' };
+
+  const maxVal = Math.max(...series.map(s => s.value), 1);
+  const step = Math.pow(10, Math.floor(Math.log10(maxVal)));
+  const niceMax = Math.ceil(maxVal / step) * step;
+  const ticks = [1, .75, .5, .25, 0].map(f => compact(niceMax * f));
+
+  const circ = 2 * Math.PI * 80;
+  const pct = Math.min(100, Math.max(0, fulfilment));
+  const dash = (pct / 100) * circ;
+  const knobAngle = (pct / 100) * 2 * Math.PI;
+  const kx = 100 + 80 * Math.cos(knobAngle), ky = 100 + 80 * Math.sin(knobAngle);
+
+  const f = featured;
+  let fPct = 0, fTime = '', fTimeLabel = '';
+  if (f) {
+    const s = new Date(f.start).getTime(), e = new Date(f.end).getTime(), n = now.getTime();
+    fPct = Math.min(100, Math.max(0, Math.round(((n - s) / (e - s)) * 100)));
+    if (f.state === 'live') { fTime = dur(e - n); fTimeLabel = 'Time left'; }
+    else if (f.state === 'ended') { fTime = 'Ended'; fTimeLabel = 'Finished'; }
+    else { fTime = dur(s - n); fTimeLabel = 'Starts in'; }
+  }
+
+  const topMax = Math.max(...topShops.map(s => parseFloat(s.revenue)), 1);
+  const deltaChip = (d) => d === null || d === undefined ? '' : '<span class="ap-delta ' + (d >= 0 ? 'up' : 'down') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '% vs previous</span>';
+  const tag = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.4" fill="currentColor"/></svg>';
+  const tagSm = tag.replace(/width="44" height="44"/, 'width="18" height="18"');
+%>
+
+<div class="ap-page">
+  <div class="ap-head">
+    <div>
+      <h1>Admin Progress</h1>
+      <p>How the marketplace is doing, which sales are running, and what needs you next.</p>
+    </div>
+    <div class="ap-head-links">
+      <a href="/admin/dashboard">Dashboard</a>
+      <a href="/admin/sales" class="is-primary">🔥 Sales Manager</a>
+    </div>
+  </div>
+
+  <% if (success) { %><div class="ap-flash ok">✓ <%= success %></div><% } %>
+  <% if (error) { %><div class="ap-flash err">⚠️ <%= error %></div><% } %>
+
+  <div class="ap-stage">
+
+    <!-- Left icon rail -->
+    <nav class="ap-rail" aria-label="Admin sections">
+      <a href="/admin/progress" class="on" data-tip="Progress" aria-label="Progress"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></a>
+      <a href="/admin/sales" data-tip="Sales Manager" aria-label="Sales Manager"><%- tagSm %></a>
+      <a href="/admin/orders" data-tip="Orders" aria-label="Orders"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5L3 9z"/><path d="M8 9l3-6M16 9l-3-6"/></svg></a>
+      <a href="/admin/sellers" data-tip="Vendors" aria-label="Vendors"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></a>
+      <a href="/admin/payouts" data-tip="Payouts" aria-label="Payouts"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="15" r="1.2"/></svg></a>
+      <a href="/admin/products" data-tip="Products" aria-label="Products"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg></a>
+      <a href="/admin/settings" data-tip="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2" fill="#11151b"/><circle cx="15" cy="17" r="2.2" fill="#11151b"/></svg></a>
+    </nav>
+
+    <div class="ap-grid">
+
+      <!-- Featured sale (live one first) -->
+      <section class="ap-glass ap-sale" aria-label="Current sale">
+        <% if (f) { %>
+          <div class="ap-sale-art"><div class="tag"><%- tag %></div></div>
+          <div>
+            <div class="ap-sale-top">
+              <div>
+                <div class="ap-label">Sale campaign</div>
+                <h3 class="ap-sale-name"><%= f.name %></h3>
+              </div>
+              <span class="ap-pill <%= f.state %>"><i></i><%= stateLabel[f.state] %></span>
+            </div>
+          </div>
+          <div class="ap-sale-stats">
+            <div class="ap-chip"><b data-countdown="<%= f.state === 'live' ? new Date(f.end).getTime() : (f.state === 'ended' ? '' : new Date(f.start).getTime()) %>"><%= fTime %></b><small><%= fTimeLabel %></small></div>
+            <div class="ap-chip"><b><%= f.default_percent %>% off</b><small><%= f.included_count %> of <%= f.categories.length %> categories</small></div>
+          </div>
+          <div class="ap-sale-dates">
+            <div><span>Starts</span><%= fmt(f.start) %></div>
+            <div><span>Ends</span><%= fmt(f.end) %></div>
+          </div>
+          <div class="ap-sale-bottom">
+            <div class="ap-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= fPct %>" aria-label="Sale time elapsed"><span style="width:<%= fPct %>%"></span></div>
+            <span class="ap-label"><%= fPct %>% elapsed</span>
+            <a class="ap-link" href="/admin/sales?tab=<%= encodeURIComponent(f.key) %>">Edit sale →</a>
+          </div>
+        <% } else { %>
+          <div class="ap-empty">No sales set up yet.<br><a class="ap-link" href="/admin/sales?tab=new">＋ Create the first sale</a></div>
+        <% } %>
+      </section>
+
+      <!-- Monthly delivered revenue -->
+      <section class="ap-glass ap-chart" aria-label="Monthly sales">
+        <div class="ap-chart-head">
+          <div>
+            <div class="ap-title">Sales by month</div>
+            <div class="ap-label">Delivered orders (Rs.)</div>
+          </div>
+          <form method="GET" action="/admin/progress">
+            <input type="hidden" name="range" value="<%= range %>">
+            <select class="ap-select" name="months" aria-label="Months shown" onchange="this.form.submit()">
+              <option value="6" <%= months === 6 ? 'selected' : '' %>>6 months</option>
+              <option value="12" <%= months === 12 ? 'selected' : '' %>>12 months</option>
+            </select>
+          </form>
+        </div>
+        <div class="ap-bars">
+          <div class="ap-yaxis"><% ticks.forEach(t => { %><span><%= t %></span><% }) %></div>
+          <div class="ap-plot">
+            <% series.forEach(s => { %>
+              <div class="ap-col <%= s.current ? 'cur' : '' %>">
+                <span class="tip"><%= full(s.value) %></span>
+                <div class="b" style="height:<%= Math.round((s.value / niceMax) * 100) %>%"></div>
+                <span class="m"><%= s.label %></span>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fulfilment dial + range modes -->
+      <section class="ap-glass ap-dial" aria-label="Order fulfilment">
+        <div class="ap-dial-head">
+          <div>
+            <div class="ap-title">Fulfilment</div>
+            <div class="ap-label"><%= ranges[range] %></div>
+          </div>
+          <span class="ap-pill live"><i></i><%= cur.active %> in progress</span>
+        </div>
+        <div class="ap-dial-wrap">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs><linearGradient id="apGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs>
+            <circle class="trk" cx="100" cy="100" r="80" fill="none" stroke-width="10"/>
+            <circle class="arc" cx="100" cy="100" r="80" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="<%= dash.toFixed(1) %> <%= circ.toFixed(1) %>"/>
+            <% if (pct > 0) { %><circle class="knob" cx="<%= kx.toFixed(1) %>" cy="<%= ky.toFixed(1) %>" r="6"/><% } %>
+          </svg>
+          <div class="ap-dial-c" role="img" aria-label="<%= pct %> percent of orders delivered">
+            <b><%= Number.isInteger(pct) ? pct : pct.toFixed(1) %><sup>%</sup></b>
+            <span>orders delivered</span>
+          </div>
+        </div>
+        <div class="ap-modes" role="group" aria-label="Time range">
+          <% Object.keys(ranges).forEach(k => { %>
+            <a href="/admin/progress?range=<%= k %>&months=<%= months %>" class="<%= k === range ? 'on' : '' %>"><%= ranges[k] %></a>
+          <% }) %>
+        </div>
+        <div class="ap-breakdown">
+          <% const tot = Math.max(cur.orders, 1); %>
+          <div class="ap-brow"><span>Delivered</span><div class="t"><i style="width:<%= Math.round(cur.delivered / tot * 100) %>%;background:#4ade80"></i></div><b><%= cur.delivered %></b></div>
+          <div class="ap-brow"><span>In progress</span><div class="t"><i style="width:<%= Math.round(cur.active / tot * 100) %>%;background:#60a5fa"></i></div><b><%= cur.active %></b></div>
+          <div class="ap-brow"><span>Cancelled / failed</span><div class="t"><i style="width:<%= Math.round(cur.failed / tot * 100) %>%;background:#ff7a7a"></i></div><b><%= cur.failed %></b></div>
+        </div>
+      </section>
+
+      <!-- KPI tiles -->
+      <div class="ap-kpis">
+        <div class="ap-glass ap-kpi"><div class="ap-label">Revenue</div><div class="v" title="<%= full(cur.revenue) %>"><small>Rs.</small><%= compact(cur.revenue) %></div><%- deltaChip(deltas && deltas.revenue) %></div>
+        <div class="ap-glass ap-kpi"><div class="ap-label">Commission</div><div class="v" title="<%= full(cur.commission) %>"><small>Rs.</small><%= compact(cur.commission) %></div><%- deltaChip(deltas && deltas.commission) %></div>
+        <div class="ap-glass ap-kpi"><div class="ap-label">Orders</div><div class="v"><%= cur.orders.toLocaleString('en-US') %></div><%- deltaChip(deltas && deltas.orders) %></div>
+        <div class="ap-glass ap-kpi"><div class="ap-label">Avg. order</div><div class="v" title="<%= full(avgOrder) %>"><small>Rs.</small><%= compact(avgOrder) %></div><span class="ap-delta"><%= counts.approvedShops %> active shops · <%= counts.users %> users</span></div>
+      </div>
+
+      <!-- Sale switches (same toggle the Sales Manager uses) -->
+      <div class="ap-switches">
+        <% if (others.length === 0 && f) { %>
+          <div class="ap-glass ap-sw" style="grid-column:1/-1"><div class="ap-empty" style="padding:.4rem">No other sales yet. <a class="ap-link" href="/admin/sales?tab=new">＋ New sale</a></div></div>
+        <% } %>
+        <% others.forEach(c => { %>
+          <div class="ap-glass ap-sw <%= c.state %>">
+            <div class="ap-sw-top">
+              <div class="ap-sw-ico"><%- tagSm %></div>
+              <form action="/admin/sales/<%= encodeURIComponent(c.key) %>/toggle" method="POST" class="ap-switch <%= c.is_enabled ? 'on' : '' %>">
+                <input type="hidden" name="back" value="progress">
+                <button type="submit" role="switch" aria-checked="<%= c.is_enabled ? 'true' : 'false' %>" aria-label="Switch <%= c.name %> <%= c.is_enabled ? 'off' : 'on' %>"></button>
+              </form>
+            </div>
+            <div>
+              <h4><%= c.name %></h4>
+              <small><%= stateLabel[c.state] %> · <%= c.default_percent %>% · <%= fmt(c.start) %></small>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <!-- Top shops -->
+      <section class="ap-glass ap-shops" aria-label="Top shops">
+        <div class="ap-title">Top shops</div>
+        <div class="ap-label" style="margin-bottom:.4rem"><%= ranges[range] %> · delivered sales</div>
+        <% if (topShops.length === 0) { %>
+          <div class="ap-empty">No delivered orders in this period.</div>
+        <% } %>
+        <% topShops.forEach(s => { %>
+          <div class="ap-shop">
+            <span class="n" title="<%= s.name %>"><%= s.name %></span>
+            <span class="r">Rs. <%= compact(s.revenue) %></span>
+            <div class="t"><i style="width:<%= Math.max(4, Math.round(parseFloat(s.revenue) / topMax * 100)) %>%"></i></div>
+            <small><%= s.orders %> order<%= Number(s.orders) === 1 ? '' : 's' %></small>
+          </div>
+        <% }) %>
+      </section>
+
+      <!-- Needs attention -->
+      <div class="ap-attn">
+        <a class="ap-att <%= counts.pendingShops ? 'hot' : '' %>" href="/admin/sellers"><b><%= counts.pendingShops %></b><span>Vendor applications</span></a>
+        <a class="ap-att <%= counts.pendingPayouts ? 'hot' : '' %>" href="/admin/payouts"><b><%= counts.pendingPayouts %></b><span>Payouts waiting</span></a>
+        <a class="ap-att <%= counts.pendingReturns ? 'hot' : '' %>" href="/admin/returns"><b><%= counts.pendingReturns %></b><span>Returns to decide</span></a>
+        <a class="ap-att <%= counts.highRisk ? 'hot' : '' %>" href="/admin/fraud-flags"><b><%= counts.highRisk %></b><span>High-risk buyers</span></a>
+        <a class="ap-att <%= counts.lowStock ? 'hot' : '' %>" href="/admin/products"><b><%= counts.lowStock %></b><span>Low-stock products</span></a>
+      </div>
+    </div>
+
+    <!-- Bottom section tabs -->
+    <nav class="ap-tabs" aria-label="Go to">
+      <a href="/admin/progress" class="on">Progress</a>
+      <a href="/admin/dashboard">Dashboard</a>
+      <a href="/admin/sales">Sales</a>
+      <a href="/admin/orders">Orders</a>
+      <a href="/admin/sellers">Vendors</a>
+      <a href="/admin/payouts">Payouts</a>
+      <a href="/admin/sales?tab=new" class="plus" aria-label="New sale" title="New sale">＋</a>
+    </nav>
+  </div>
+</div>
+
+<script>
+  // Keep the sale countdown ticking without reloading the page
+  (function () {
+    var el = document.querySelector('[data-countdown]');
+    if (!el || !el.getAttribute('data-countdown')) return;
+    var t = parseInt(el.getAttribute('data-countdown'), 10);
+    function tick() {
+      var ms = Math.max(0, t - Date.now());
+      var d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4);
+      el.textContent = d > 0 ? d + 'd ' + h + 'h' : h + 'h ' + String(m).padStart(2, '0') + 'm';
+    }
+    tick(); setInterval(tick, 30000);
+  })();
+</script>
+
+<%- include('../layouts/footer') %>

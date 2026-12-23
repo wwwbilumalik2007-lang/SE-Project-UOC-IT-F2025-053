@@ -1,0 +1,80 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 1100px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div>
+      <h1 style="font-size: 1.6rem; margin: 0;">Dispute & In-App Chat Moderation</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+        Monitor buyer-seller communication, investigate order disputes, and moderate reported conversations.
+      </p>
+    </div>
+    <a href="/admin/dashboard" class="btn btn-secondary btn-sm">← Admin Dashboard</a>
+  </div>
+
+  <% if (threads.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1.5rem;">
+      <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">⚖️</div>
+      <h3>No Active Disputes or Reported Chats</h3>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        All buyer-seller communications and order threads are currently peaceful.
+      </p>
+    </div>
+  <% } else { %>
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div class="table-responsive">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="background: #f6f4ec; border-bottom: 2px solid var(--border);">
+              <th style="padding: 0.85rem 1rem; text-align: left;">Order / Scope</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Sender</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Recipient</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Latest Message</th>
+              <th style="padding: 0.85rem 1rem; text-align: left;">Timestamp</th>
+              <th style="padding: 0.85rem 1rem; text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% threads.forEach(t => { %>
+              <tr style="border-bottom: 1px solid var(--border); <%= t.is_reported ? 'background: #fef2f2;' : '' %>">
+                <td style="padding: 0.85rem 1rem;">
+                  <% if (t.order_number) { %>
+                    <strong><a href="/admin/orders/<%= t.order_id %>">#<%= t.order_number %></a></strong>
+                    <% if (t.shop_name) { %>
+                      <div style="font-size: 0.75rem; color: var(--text-muted);"><%= t.shop_name %></div>
+                    <% } %>
+                  <% } else { %>
+                    <span style="color: var(--text-muted); font-size: 0.85rem;">General Inquiry</span>
+                  <% } %>
+                </td>
+                <td style="padding: 0.85rem 1rem; font-size: 0.9rem;">
+                  <strong><%= t.sender_name %></strong>
+                  <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: capitalize;"><%= t.sender_role %></div>
+                </td>
+                <td style="padding: 0.85rem 1rem; font-size: 0.9rem;">
+                  <strong><%= t.receiver_name %></strong>
+                  <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: capitalize;"><%= t.receiver_role %></div>
+                </td>
+                <td style="padding: 0.85rem 1rem; font-size: 0.85rem; max-width: 250px;">
+                  <% if (t.is_reported) { %>
+                    <span class="badge" style="background: #ef4444; color: white; font-size: 0.7rem; margin-right: 0.25rem;">FLAGGED</span>
+                  <% } %>
+                  <%= t.message.length > 70 ? t.message.slice(0, 70) + '...' : t.message %>
+                </td>
+                <td style="padding: 0.85rem 1rem; font-size: 0.8rem; color: var(--text-muted);">
+                  <%= new Date(t.created_at).toLocaleString() %>
+                </td>
+                <td style="padding: 0.85rem 1rem; text-align: right;">
+                  <a href="/chat/conversation/<%= t.sender_id %>?order=<%= t.order_id || '' %>" class="btn btn-secondary btn-sm" style="font-size: 0.8rem;">
+                    Inspect Thread
+                  </a>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

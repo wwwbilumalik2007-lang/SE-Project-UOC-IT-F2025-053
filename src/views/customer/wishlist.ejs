@@ -1,0 +1,141 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="font-size: 1.6rem; margin: 0;">My Wishlist (<%= items.length %>)</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+        Saved items and automated stock/price-drop notifications.
+      </p>
+    </div>
+    <a href="/catalog" class="btn btn-secondary btn-sm">Explore More Products</a>
+  </div>
+
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div style="background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem;">
+      ✓ <%= success %>
+    </div>
+  <% } %>
+
+  <% if (items.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1.5rem;">
+      <div style="font-size: 3rem; margin-bottom: 0.5rem;">🤍</div>
+      <h3>Your Wishlist is Empty</h3>
+      <p style="color: var(--text-muted); max-width: 450px; margin: 0.5rem auto 1.5rem;">
+        Keep track of items you love, receive price drop alerts, and get notified when out-of-stock items return.
+      </p>
+      <a href="/catalog" class="btn btn-primary">Discover Marketplace Products</a>
+    </div>
+  <% } else { %>
+    <div class="table-responsive card" style="padding: 0;">
+      <table style="width: 100%; border-collapse: collapse;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border); background: #f6f4ec;">
+            <th style="padding: 0.85rem 1rem; text-align: left;">Product</th>
+            <th style="padding: 0.85rem 1rem; text-align: left;">Shop</th>
+            <th style="padding: 0.85rem 1rem; text-align: left;">Unit Price</th>
+            <th style="padding: 0.85rem 1rem; text-align: left;">Status</th>
+            <th style="padding: 0.85rem 1rem; text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% items.forEach(item => { %>
+            <tr style="border-bottom: 1px solid var(--border);">
+              <td style="padding: 0.85rem 1rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <a href="/products/<%= item.product_id %>">
+                    <img src="<%= (item.image_url && item.image_url !== '/images/product-default.png') ? item.image_url : '/images/product-default.svg' %>" onerror="this.onerror=null; this.src='/images/product-default.svg';" alt="<%= item.name %>" style="width: 50px; height: 50px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border); background: #fff; padding: 2px;">
+                  </a>
+                  <div>
+                    <a href="/products/<%= item.product_id %>" style="font-weight: 600; color: var(--text-main); text-decoration: none;">
+                      <%= item.name %>
+                    </a>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">Saved on <%= new Date(item.saved_at).toLocaleDateString() %></div>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 0.85rem 1rem; font-size: 0.9rem;">
+                <a href="/shops/<%= item.shop_id %>" style="color: var(--primary); text-decoration: none;"><%= item.shop_name %></a>
+              </td>
+              <td style="padding: 0.85rem 1rem; font-weight: 700;">
+                <% if (item.sale_price) { %>
+                  <span style="color: #d92d20;">Rs. <%= parseFloat(item.sale_price).toFixed(2) %></span>
+                  <span style="text-decoration: line-through; color: var(--text-muted); font-size: 0.8rem; margin-left: 0.35rem;">Rs. <%= parseFloat(item.price).toFixed(2) %></span>
+                <% } else { %>
+                  <span style="color: #d92d20;">Rs. <%= parseFloat(item.price).toFixed(2) %></span>
+                <% } %>
+              </td>
+              <td style="padding: 0.85rem 1rem;">
+                <% if (item.stock_qty > 0) { %>
+                  <span class="badge" style="background: #e8f5e9; color: #2e7d32; font-size: 0.8rem;">In Stock (<%= item.stock_qty %>)</span>
+                <% } else { %>
+                  <span class="badge" style="background: #fee2e2; color: #b91c1c; font-size: 0.8rem;">Out of Stock</span>
+                <% } %>
+              </td>
+              <td style="padding: 0.85rem 1rem; text-align: right;">
+                <div style="display: inline-flex; gap: 0.5rem; align-items: center;">
+                  <% if (item.stock_qty > 0) { %>
+                    <form action="/customer/wishlist/move-to-cart/<%= item.product_id %>" method="POST" style="margin: 0;">
+                      <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.4rem 0.75rem;">
+                        🛒 Move to Cart
+                      </button>
+                    </form>
+                  <% } else { %>
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding: 0.4rem 0.75rem;" onclick="openAlertModal('<%= item.product_id %>', '<%= item.name.replace(/'/g, '') %>')">
+                      🔔 Notify Me
+                    </button>
+                  <% } %>
+
+                  <form action="/customer/wishlist/remove/<%= item.product_id %>" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn btn-secondary btn-sm" style="color: #d63f26; padding: 0.4rem 0.6rem;" title="Remove from Wishlist">
+                      ✕
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<!-- Stock Alert Modal -->
+<div id="alertModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center;">
+  <div style="background: white; border-radius: 8px; width: 400px; max-width: 90%; padding: 1.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+    <h3 style="margin-top: 0; margin-bottom: 0.5rem;" id="modalTitle">Set Stock Alert</h3>
+    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+      We will notify you immediately in your marketplace account when this product becomes available.
+    </p>
+
+    <form id="alertForm" action="/customer/stock-alerts/subscribe" method="POST">
+      <input type="hidden" name="product_id" id="modalProductId">
+      <div style="margin-bottom: 1rem;">
+        <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.35rem;">Notification Type:</label>
+        <select name="alert_type" class="form-control" style="width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px;">
+          <option value="back_in_stock">When product is back in stock</option>
+          <option value="price_drop">When price drops below a target</option>
+        </select>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+        <button type="button" class="btn btn-secondary" onclick="closeAlertModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary">Enable Alert</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openAlertModal(productId, productName) {
+    document.getElementById('modalProductId').value = productId;
+    document.getElementById('modalTitle').innerText = 'Notify: ' + productName;
+    document.getElementById('alertModal').style.display = 'flex';
+  }
+  function closeAlertModal() {
+    document.getElementById('alertModal').style.display = 'none';
+  }
+</script>
+
+<%- include('../layouts/footer') %>

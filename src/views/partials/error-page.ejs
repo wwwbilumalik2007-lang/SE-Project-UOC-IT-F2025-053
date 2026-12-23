@@ -1,0 +1,12 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 500px; margin: 3rem auto; text-align: center;">
+  <div class="card" style="padding: 2.5rem 1.5rem;">
+    <h1 style="font-size: 3.5rem; color: var(--danger); margin-bottom: 0.5rem;"><%= typeof statusCode !== 'undefined' ? statusCode : '500' %></h1>
+    <h2 style="font-size: 1.3rem; margin-bottom: 1rem;"><%= typeof title !== 'undefined' ? title : 'Error Occurred' %></h2>
+    <p style="color: var(--text-muted); margin-bottom: 1.5rem;"><%= typeof message !== 'undefined' ? message : 'An unexpected error occurred.' %></p>
+    <a href="/catalog" class="btn btn-primary">Return to Catalog</a>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

@@ -1,0 +1,66 @@
+  </main>
+
+  <footer class="ent-footer">
+    <div class="ent-wrap ent-foot-grid">
+      <div class="ent-foot-brand">
+        <a href="/" class="ent-brand ent-brand-foot"><span class="ent-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h14l-1.6 8.2a2 2 0 0 1-2 1.6H9.4a2 2 0 0 1-2-1.6L5.5 4H3"/><circle cx="10" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg></span><span class="ent-brand-text"><%= t('brand_name') %></span></a>
+        <p><%= t('drawer_tagline') %> — <%= t('ent_foot_blurb', 'verified local shops, cash on delivery and secure payments in one place.') %></p>
+        <div class="ent-credit" dir="ltr">
+          <span class="ent-credit-tag">Version 5.0 SRS</span>
+          <strong class="ent-credit-title">Online Marketplace <i>/</i> E-Commerce System</strong>
+          <span class="ent-credit-line">Group 5 <em>·</em> BS IT Evening</span>
+          <span class="ent-credit-line">Department of Computer Science &amp; IT, University of Chakwal</span>
+        </div>
+      </div>
+      <div>
+        <h4><%= t('ent_shop', 'Shop') %></h4>
+        <a href="/catalog"><%= t('catalog') %></a>
+        <a href="/catalog?sort=newest"><%= t('new_arrivals') %></a>
+        <a href="/catalog?sort=price_low"><%= t('low_prices') %></a>
+        <a href="/catalog?sort=rating"><%= t('top_shops') %></a>
+      </div>
+      <div>
+        <h4><%= t('sec_account') %></h4>
+        <a href="/customer/orders"><%= t('my_orders') %></a>
+        <a href="/customer/wishlist"><%= t('wishlist') %></a>
+        <a href="/customer/wallet"><%= t('wallet') %></a>
+        <a href="/cart"><%= t('cart') %></a>
+      </div>
+      <div>
+        <h4><%= t('ent_help', 'Help') %></h4>
+        <a href="/chat"><%= t('help_chat') %></a>
+        <a href="/faqs"><%= t('faqs', 'FAQs') %></a>
+        <a href="/auth/register?role=seller"><%= t('sell_on') %></a>
+        <a href="/auth/choose?mode=login"><%= t('sign_in') %></a>
+        <a href="/auth/choose?mode=register"><%= t('register') %></a>
+      </div>
+    </div>
+    <div class="ent-foot-bottom">
+      <div class="ent-wrap ent-foot-bottom-in">
+        <span><%= t('footer_name') %></span>
+        <span class="ent-credit-sup" dir="ltr">Supervisor: <b>Mr. Bilal Umar</b></span>
+        <div class="ent-accept" aria-label="<%= t('we_accept', 'We accept') %>">
+          <span class="ent-accept-label"><%= t('we_accept', 'We accept') %></span>
+          <% (typeof acceptedCards !== 'undefined' ? acceptedCards : []).forEach(function (c) { %>
+            <span class="pay-chip pay-<%= c.key %>" title="<%= c.label %>" role="img" aria-label="<%= c.label %>">
+              <% if (c.key === 'mastercard') { %><i class="mc-a"></i><i class="mc-b"></i><% } else { %><%= c.label %><% } %>
+            </span>
+          <% }); %>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <div class="sb-toast" id="sb_toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/main.js"></script>
+  <script src="/js/shop-buttons.js?v=2"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(err => console.log('SW registration note:', err.message));
+      });
+    }
+  </script>
+</body>
+</html>

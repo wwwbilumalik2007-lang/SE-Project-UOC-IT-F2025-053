@@ -1,0 +1,80 @@
+/* ========================================================
+   Shopping Wopping - Online Marketplace
+   Right-to-Left (RTL) Urdu Stylesheet (FR-75, NFR-21)
+   ======================================================== */
+
+body[dir="rtl"] {
+  direction: rtl;
+  text-align: right;
+  font-family: 'Jameel Noori Nastaleeq', 'Noto Nastaliq Urdu', 'Urdu Typesetting', Tahoma, Arial, sans-serif;
+}
+
+[dir="rtl"] .top-bar {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .nav-links {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] table th,
+[dir="rtl"] table td {
+  text-align: right;
+}
+
+[dir="rtl"] .order-stepper {
+  flex-direction: row-reverse;
+}
+
+[dir="rtl"] .alert {
+  text-align: right;
+}
+
+[dir="rtl"] .stat-card {
+  text-align: right;
+}
+
+[dir="rtl"] input,
+[dir="rtl"] select,
+[dir="rtl"] textarea {
+  text-align: right;
+  direction: rtl;
+}
+
+[dir="rtl"] .header-search-btn {
+  border-radius: 20px 0 0 20px;
+}
+
+[dir="rtl"] .suggestion-price {
+  text-align: left;
+}
+
+/* ===== Side menu in Urdu: opens from the right, everything mirrored ===== */
+[dir="rtl"] .brand-group{flex-direction:row}
+[dir="rtl"] .side-menu-drawer{left:auto;right:0;transform:translateX(100%);border-radius:20px 0 0 20px;box-shadow:none}
+[dir="rtl"] .side-menu-drawer.open{transform:translateX(0);box-shadow:-10px 0 50px rgba(120,40,0,.35)}
+[dir="rtl"] .side-menu-brand{align-items:flex-end}
+[dir="rtl"] .drawer-btn:hover{transform:translateX(-5px)}
+[dir="rtl"] .drawer-btn::after{left:auto;right:-40%}
+[dir="rtl"] .drawer-btn-ar::before{content:"\2039"}
+[dir="rtl"] .drawer-search{flex-direction:row}
+[dir="rtl"] .mk-edge-tab{left:auto;right:0;border-radius:10px 0 0 10px;transform:translateY(-50%) scaleX(-1);box-shadow:-2px 0 8px #0004,inset 0 2px 0 #ffe2b8}
+[dir="rtl"] .drawer-section-title{letter-spacing:0;text-transform:none;font-size:.95rem}
+
+/* Nastaliq needs more line height so the script is not clipped */
+body[dir="rtl"] .drawer-btn-tx,
+body[dir="rtl"] .drawer-cta,
+body[dir="rtl"] .drawer-lang-pill b,
+body[dir="rtl"] .drawer-lang-pill small,
+body[dir="rtl"] .drawer-lang-hint,
+body[dir="rtl"] .side-menu-footer,
+body[dir="rtl"] .mk-shortcuts>a,
+body[dir="rtl"] .mk-title,
+body[dir="rtl"] .mk-cats>a,
+body[dir="rtl"] .mk-app,
+body[dir="rtl"] .mk-toplinks,
+body[dir="rtl"] .mk-slide{line-height:2.1}
+body[dir="rtl"] .mk-slide h2{line-height:1.6;letter-spacing:0;text-transform:none}
+body[dir="rtl"] .drawer-btn{padding-block:.35rem}
+body[dir="rtl"] .drawer-user-tx{line-height:1.8}
+body[dir="rtl"] .mk-store{direction:rtl}

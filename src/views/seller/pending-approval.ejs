@@ -1,0 +1,21 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 550px; margin: 3rem auto; text-align: center;">
+  <div class="card" style="padding: 2.5rem 1.5rem;">
+    <div style="font-size: 3.5rem; margin-bottom: 0.5rem;">⏳</div>
+    <h2 style="margin-bottom: 0.75rem;">Store Onboarding Pending</h2>
+    <p style="color: var(--text-muted); line-height: 1.5; margin-bottom: 1.5rem;">
+      Your shop <strong>"<%= shop.name %>"</strong> is currently under review by the platform administrator. Merchants can only add and list products once approved by the admin.
+    </p>
+
+    <div style="background: var(--bg-body); padding: 1rem; border-radius: var(--radius); margin-bottom: 1.5rem; font-size: 0.85rem; text-align: left;">
+      <div>• Status: <strong style="color: var(--warning);"><%= shop.approval_status.toUpperCase() %></strong></div>
+      <div>• Seller: <%= currentUser.name %> (<%= currentUser.email %>)</div>
+      <div>• Address: <%= shop.address %></div>
+    </div>
+
+    <a href="/seller/dashboard" class="btn btn-secondary">Return to Dashboard</a>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

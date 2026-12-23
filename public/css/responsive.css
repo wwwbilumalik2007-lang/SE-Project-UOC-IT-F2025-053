@@ -1,0 +1,16 @@
+/* =====================================================================
+   responsive.css  -  now ONLY holds the home-banner change.
+   The site keeps its DESKTOP layout on phones (viewport is fixed at 1280px
+   in header.ejs), so no mobile re-arranging rules are used any more.
+   ===================================================================== */
+
+/* Home banner: full width (app download panel removed).
+   Height stays the same as before at every screen size. */
+.mk-hero { grid-template-columns: minmax(0, 1fr) !important; }
+.mk-slider { width: 100%; min-height: max(472px, clamp(400px, 27vw, 560px)); }
+
+/* Safety for every device: stop Android/iOS from inflating text, and never allow
+   sideways page scroll (clip does not break the sticky header). */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: clip; }
+img, video { max-width: 100%; }

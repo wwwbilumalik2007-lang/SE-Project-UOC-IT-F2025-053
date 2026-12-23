@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" viewBox="0 0 300 200" fill="#f0f4f7">
+  <rect width="300" height="200" fill="#e9ecef"/>
+  <circle cx="150" cy="85" r="35" fill="#ced4da"/>
+  <path d="M110 150 C110 120, 190 120, 190 150 Z" fill="#adb5bd"/>
+  <text x="150" y="180" font-family="sans-serif" font-size="14" font-weight="600" fill="#6c757d" text-anchor="middle">Shopping Wopping</text>
+</svg>

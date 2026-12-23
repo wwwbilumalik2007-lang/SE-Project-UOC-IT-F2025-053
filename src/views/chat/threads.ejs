@@ -1,0 +1,63 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 800px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="font-size: 1.6rem; margin: 0;">Messages & Inquiries</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+        Direct communication with buyers, merchants, and dispute threads.
+      </p>
+    </div>
+  </div>
+
+  <% if (threads.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1.5rem;">
+      <div style="font-size: 3rem; margin-bottom: 0.5rem;">💬</div>
+      <h3>No Conversations Yet</h3>
+      <p style="color: var(--text-muted); max-width: 450px; margin: 0.5rem auto 1.5rem;">
+        When you chat with a shop keeper or send inquiries about an order, your active message threads will appear here.
+      </p>
+      <a href="/catalog" class="btn btn-primary">Browse Marketplace</a>
+    </div>
+  <% } else { %>
+    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+      <% threads.forEach(t => { %>
+        <a href="/chat/conversation/<%= t.counterpart_id %><%= t.order_id ? '?order=' + t.order_id : '' %>" style="text-decoration: none; color: inherit;">
+          <div class="card" style="padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; transition: transform 0.1s, box-shadow 0.1s; border-left: <%= t.unread_count > 0 ? '4px solid var(--primary)' : '1px solid var(--border)' %>;">
+            <div style="display: flex; align-items: center; gap: 1rem;">
+              <div style="width: 44px; height: 44px; border-radius: 50%; background: #e3e9db; color: #46543c; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem;">
+                <%= t.counterpart_name.charAt(0).toUpperCase() %>
+              </div>
+              <div>
+                <div style="font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;">
+                  <span><%= t.counterpart_shop_name ? t.counterpart_shop_name + ' (' + t.counterpart_name + ')' : t.counterpart_name %></span>
+                  <% if (t.order_number) { %>
+                    <span class="badge" style="background: #e2e5d8; color: #3a4033; font-size: 0.75rem; font-weight: normal;">
+                      Order #<%= t.order_number %>
+                    </span>
+                  <% } %>
+                </div>
+                <div style="font-size: 0.85rem; color: <%= t.unread_count > 0 ? 'var(--text)' : 'var(--text-muted)' %>; margin-top: 0.2rem; font-weight: <%= t.unread_count > 0 ? '600' : 'normal' %>;">
+                  <%= t.last_message.length > 60 ? t.last_message.slice(0, 60) + '...' : t.last_message %>
+                </div>
+              </div>
+            </div>
+
+            <div style="text-align: right;">
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.35rem;">
+                <%= new Date(t.last_message_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) %>
+              </div>
+              <% if (t.unread_count > 0) { %>
+                <span class="badge badge-primary" style="background: var(--primary); color: white; border-radius: 12px; padding: 0.2rem 0.55rem; font-size: 0.75rem;">
+                  <%= t.unread_count %> new
+                </span>
+              <% } %>
+            </div>
+          </div>
+        </a>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

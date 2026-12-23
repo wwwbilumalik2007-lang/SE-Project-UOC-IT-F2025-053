@@ -1,0 +1,105 @@
+<%- include('../layouts/header') %>
+<% var back = '/admin/products?shop=' + (filters.shop || '') + '&q=' + encodeURIComponent(filters.q) + '&status=' + filters.status + '&page=' + page; %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">All Products by Seller (<%= total %>)</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        See which seller posted each product. Click a seller to check their details.
+      </p>
+    </div>
+    <a href="/admin/sellers" class="btn btn-secondary btn-sm">Vendors &amp; Shops</a>
+  </div>
+
+  <div class="card" style="padding: 0.9rem 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+    <div>
+      <strong>Load the latest products</strong>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">
+        Deletes all the old products and adds the latest ones (from <code>my_products.csv</code>), each owned by the right seller. A backup is saved first.
+      </div>
+    </div>
+    <form action="/admin/products/load-latest" method="POST" style="margin: 0; display: flex; gap: 0.4rem;">
+      <button type="submit" name="mode" value="preview" class="btn btn-secondary btn-sm">Preview</button>
+      <button type="submit" name="mode" value="apply" class="btn btn-danger btn-sm"
+              onclick="return confirm('Delete ALL old products and load the latest ones owned by sellers? A backup is saved first.');">Delete old &amp; load latest</button>
+    </form>
+  </div>
+
+
+  <form method="GET" action="/admin/products" class="card" style="padding: 0.85rem 1rem; margin-bottom: 1rem; display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center;">
+    <select name="shop" class="form-control" style="max-width: 280px;">
+      <option value="">All sellers</option>
+      <% sellers.forEach(function (s) { %>
+        <option value="<%= s.id %>" <%= filters.shop === s.id ? 'selected' : '' %>><%= s.shop_name %> — <%= s.seller_name %><%= s.owner_role !== 'seller' ? ' [admin]' : '' %> (<%= s.product_count %>)</option>
+      <% }) %>
+    </select>
+    <input type="text" name="q" value="<%= filters.q %>" class="form-control" placeholder="Search product name or SKU" style="max-width: 240px;">
+    <select name="status" class="form-control" style="max-width: 150px;">
+      <option value="">Any status</option>
+      <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Active</option>
+      <option value="hidden" <%= filters.status === 'hidden' ? 'selected' : '' %>>Hidden</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <% if (filters.shop || filters.q || filters.status) { %><a href="/admin/products" class="btn btn-secondary btn-sm">Clear</a><% } %>
+  </form>
+
+  <% if (products.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted);">No products match.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Image</th>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Stock</th>
+            <th>Status</th>
+            <th>Posted by (Seller)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% products.forEach(function (p) { %>
+            <tr>
+              <td style="width: 64px;">
+                <img src="<%= (p.image_url && p.image_url !== '/images/product-default.png') ? p.image_url : '/images/product-default.svg' %>"
+                     onerror="this.onerror=null; this.src='/images/product-default.svg';" alt=""
+                     style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); background: #fff;">
+              </td>
+              <td>
+                <strong><a href="/products/<%= p.id %>" target="_blank"><%= p.name %></a></strong>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: <%= p.sku %> • Added <%= new Date(p.created_at).toLocaleDateString() %></div>
+              </td>
+              <td><%= p.category_name %></td>
+              <td>Rs. <%= Number(p.price).toLocaleString() %></td>
+              <td><%= p.stock_qty %></td>
+              <td>
+                <span class="badge badge-<%= p.is_active ? 'in-stock' : 'low-stock' %>"><%= p.is_active ? 'ACTIVE' : 'HIDDEN' %></span>
+              </td>
+              <td>
+                <% if (p.owner_role !== 'seller') { %><span class="badge badge-low-stock">NO SELLER (admin-owned)</span><br><% } %>
+                <a href="/admin/sellers/<%= p.shop_id %>"><strong><%= p.seller_name %></strong></a><br>
+                <small><%= p.shop_name %></small><br>
+                <small style="color: var(--text-muted);"><%= p.seller_email %></small>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <% if (pages > 1) {
+         var base = '/admin/products?shop=' + (filters.shop || '') + '&q=' + encodeURIComponent(filters.q) + '&status=' + filters.status + '&page=';
+    %>
+      <div style="display: flex; gap: 0.5rem; align-items: center; justify-content: center; margin-top: 1rem;">
+        <% if (page > 1) { %><a class="btn btn-secondary btn-sm" href="<%= base + (page - 1) %>">&larr; Previous</a><% } %>
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Page <%= page %> of <%= pages %></span>
+        <% if (page < pages) { %><a class="btn btn-secondary btn-sm" href="<%= base + (page + 1) %>">Next &rarr;</a><% } %>
+      </div>
+    <% } %>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

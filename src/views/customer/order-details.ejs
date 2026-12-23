@@ -1,0 +1,245 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 950px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <a href="/customer/orders" style="color: var(--text-muted); font-size: 0.9rem;">← Back to My Orders</a>
+      <h1 style="font-size: 1.6rem; margin-top: 0.25rem;">Order #<%= order.order_number %></h1>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+      <% if (order.shop_id) { %>
+        <a href="/chat/order/<%= order.id %>" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+          <span>💬</span> Chat with Shop
+        </a>
+      <% } %>
+      <a href="/customer/orders/<%= order.id %>/invoice" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+        <span>📄</span> PDF Invoice
+      </a>
+      <span class="badge badge-<%= order.status %>" style="font-size: 0.9rem; padding: 0.4rem 0.8rem;">
+        <%= order.status.replace('_', ' ').toUpperCase() %>
+      </span>
+    </div>
+  </div>
+
+  <% if (typeof isNewConfirmation !== 'undefined' && isNewConfirmation) { %>
+    <div class="alert alert-success" style="background: #e8f5e9; border: 1px solid #c8e6c9; color: #2e7d32; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
+      🎉 <strong>Order Placed Successfully!</strong> Your order has been registered in the system. Below is your official electronic receipt.
+    </div>
+  <% } %>
+
+  <!-- Order Progression Stepper (FR-7) -->
+  <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+    <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--text-muted);">Real-Time Order Progression</h3>
+    
+    <% 
+      const states = ['placed', 'confirmed', 'packed', 'in_transit', 'delivered'];
+      const statusIndex = states.indexOf(order.status);
+    %>
+
+    <div class="order-stepper" style="display: flex; justify-content: space-between; position: relative; margin-bottom: 1rem;">
+      <div class="order-step <%= statusIndex >= 0 ? 'completed' : '' %> <%= order.status === 'placed' ? 'active' : '' %>" style="text-align: center; flex: 1;">
+        <div class="step-circle" style="width: 32px; height: 32px; border-radius: 50%; background: <%= statusIndex >= 0 ? 'var(--primary)' : '#e2e5d8' %>; color: white; line-height: 32px; margin: 0 auto 0.5rem;"><%= statusIndex > 0 ? '✓' : '1' %></div>
+        <div class="step-title" style="font-size: 0.8rem; font-weight: 600;">Placed</div>
+      </div>
+
+      <div class="order-step <%= statusIndex >= 1 ? 'completed' : '' %> <%= order.status === 'confirmed' ? 'active' : '' %>" style="text-align: center; flex: 1;">
+        <div class="step-circle" style="width: 32px; height: 32px; border-radius: 50%; background: <%= statusIndex >= 1 ? 'var(--primary)' : '#e2e5d8' %>; color: white; line-height: 32px; margin: 0 auto 0.5rem;"><%= statusIndex > 1 ? '✓' : '2' %></div>
+        <div class="step-title" style="font-size: 0.8rem; font-weight: 600;">Confirmed</div>
+      </div>
+
+      <div class="order-step <%= statusIndex >= 2 ? 'completed' : '' %> <%= order.status === 'packed' ? 'active' : '' %>" style="text-align: center; flex: 1;">
+        <div class="step-circle" style="width: 32px; height: 32px; border-radius: 50%; background: <%= statusIndex >= 2 ? 'var(--primary)' : '#e2e5d8' %>; color: white; line-height: 32px; margin: 0 auto 0.5rem;"><%= statusIndex > 2 ? '✓' : '3' %></div>
+        <div class="step-title" style="font-size: 0.8rem; font-weight: 600;">Packed</div>
+      </div>
+
+      <div class="order-step <%= statusIndex >= 3 ? 'completed' : '' %> <%= order.status === 'in_transit' ? 'active' : '' %>" style="text-align: center; flex: 1;">
+        <div class="step-circle" style="width: 32px; height: 32px; border-radius: 50%; background: <%= statusIndex >= 3 ? 'var(--primary)' : '#e2e5d8' %>; color: white; line-height: 32px; margin: 0 auto 0.5rem;"><%= statusIndex > 3 ? '✓' : '4' %></div>
+        <div class="step-title" style="font-size: 0.8rem; font-weight: 600;">Out for Delivery</div>
+      </div>
+
+      <div class="order-step <%= statusIndex >= 4 ? 'completed' : '' %> <%= order.status === 'delivered' ? 'active' : '' %>" style="text-align: center; flex: 1;">
+        <div class="step-circle" style="width: 32px; height: 32px; border-radius: 50%; background: <%= statusIndex >= 4 ? '#16a34a' : '#e2e5d8' %>; color: white; line-height: 32px; margin: 0 auto 0.5rem;"><%= statusIndex >= 4 ? '✓' : '5' %></div>
+        <div class="step-title" style="font-size: 0.8rem; font-weight: 600;">Delivered</div>
+      </div>
+    </div>
+
+    <% if (order.cancellation_reason) { %>
+      <div class="alert alert-danger" style="margin-top: 1rem; margin-bottom: 0; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 0.75rem; border-radius: 6px;">
+        <strong>Cancellation / Failure Reason:</strong> <%= order.cancellation_reason %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Multi-Shop Sub-Orders Section (FR-58, BR-23) -->
+  <% if (order.sub_orders && order.sub_orders.length > 0) { %>
+    <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+      <h3 style="margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; color: var(--primary);">
+        🏬 Multi-Shop Sub-Orders (<%= order.sub_orders.length %> Stores)
+      </h3>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
+        This order contains items fulfilled by multiple shops in Chakwal. Each shop processes, packs, and fulfills its items independently.
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <% order.sub_orders.forEach(sub => { %>
+          <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; display: flex; justify-content: space-between; align-items: center; background: #f6f4ec;">
+            <div>
+              <div style="font-weight: 700; font-size: 0.95rem;">Sub-Order #<%= sub.order_number %></div>
+              <div style="font-size: 0.85rem; color: var(--text-muted);">
+                Shop: <strong><%= sub.shop_name %></strong> | Total: Rs. <%= parseFloat(sub.total_amount).toFixed(2) %>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <span class="badge badge-<%= sub.status %>"><%= sub.status.replace('_', ' ').toUpperCase() %></span>
+              <a href="/customer/orders/<%= sub.id %>" class="btn btn-secondary btn-sm">View Sub-Order &rarr;</a>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; align-items: start;">
+    <!-- Items Purchased -->
+    <div>
+      <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+          🧾 Electronic Receipt & Purchased Items
+        </h3>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Unit Price</th>
+                <th>Qty</th>
+                <th>Total</th>
+                <% if (order.status === 'delivered') { %>
+                  <th>Review</th>
+                <% } %>
+              </tr>
+            </thead>
+            <tbody>
+              <% order.items.forEach(item => { %>
+                <tr>
+                  <td>
+                    <strong><%= item.product_name %></strong>
+                    <div style="font-size:0.75rem; color:var(--text-muted);"><%= order.shop_name || 'Marketplace Item' %></div>
+                  </td>
+                  <td>Rs. <%= parseFloat(item.unit_price).toFixed(2) %></td>
+                  <td><%= item.quantity %></td>
+                  <td style="font-weight: 600;">Rs. <%= parseFloat(item.subtotal).toFixed(2) %></td>
+                  <% if (order.status === 'delivered') { %>
+                    <td>
+                      <a href="/products/<%= item.product_slug %>#reviews" class="btn btn-sm btn-secondary" style="font-size: 0.75rem; padding: 0.25rem 0.5rem;">★ Review</a>
+                    </td>
+                  <% } %>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Order Status Timeline (FR-7) -->
+      <div class="card" style="padding: 1.25rem;">
+        <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+          ⏱️ Order Activity Timeline (Audit Trail)
+        </h3>
+        <% if (order.history && order.history.length > 0) { %>
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <% order.history.forEach(h => { %>
+              <div style="display: flex; gap: 0.75rem; font-size: 0.85rem; border-left: 2px solid var(--primary); padding-left: 0.75rem;">
+                <div style="color: var(--text-muted); min-width: 130px;"><%= new Date(h.created_at).toLocaleString() %></div>
+                <div>
+                  <strong><%= h.new_status ? h.new_status.toUpperCase().replace('_', ' ') : 'UPDATE' %></strong>
+                  <span style="color: var(--text-muted);">by <%= h.changed_by_name || 'System' %> (<%= h.changed_by_role || 'auto' %>)</span>
+                  <% if (h.notes) { %>
+                    <div style="color: var(--text-muted); font-size: 0.8rem; margin-top: 0.15rem;"><%= h.notes %></div>
+                  <% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">No status updates logged yet.</p>
+        <% } %>
+      </div>
+    </div>
+
+    <!-- Sidebar / Cost Summary & Shipping -->
+    <div>
+      <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+        <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Cost Summary</h3>
+        
+        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.4rem;">
+          <span>Items Subtotal:</span>
+          <span>Rs. <%= parseFloat(order.item_total).toFixed(2) %></span>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.4rem;">
+          <span>Delivery Fee:</span>
+          <span>Rs. <%= parseFloat(order.delivery_fee).toFixed(2) %></span>
+        </div>
+        <% if (parseFloat(order.discount_amount) > 0) { %>
+          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.4rem; color: #16a34a;">
+            <span>Discount <%= order.coupon_code ? `(${order.coupon_code})` : '' %>:</span>
+            <span>- Rs. <%= parseFloat(order.discount_amount).toFixed(2) %></span>
+          </div>
+        <% } %>
+        <% if (order.loyalty_points_redeemed > 0) { %>
+          <div style="display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 0.4rem; color: #16a34a;">
+            <span>Loyalty Points (<%= order.loyalty_points_redeemed %> pts):</span>
+            <span>- Rs. <%= parseFloat(order.loyalty_discount || 0).toFixed(2) %></span>
+          </div>
+        <% } %>
+
+        <div style="border-top: 2px dashed var(--border); padding-top: 0.6rem; margin-top: 0.6rem; display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700; color: var(--primary);">
+          <span>Total:</span>
+          <span>Rs. <%= parseFloat(order.total_amount).toFixed(2) %></span>
+        </div>
+
+        <div style="margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border); font-size: 0.85rem;">
+          <div><strong>Payment Method:</strong> <%= (order.payment_method || 'cod').toUpperCase() %></div>
+          <div><strong>Payment Status:</strong> <span class="badge badge-<%= order.payment_status %>"><%= (order.payment_status || 'pending').toUpperCase() %></span></div>
+          <% if (order.delivery_option) { %>
+            <div style="margin-top: 0.25rem;"><strong>Delivery Option:</strong> <%= order.delivery_option.toUpperCase().replace('_', ' ') %></div>
+          <% } %>
+          <% if (order.delivery_time_slot) { %>
+            <div><strong>Time Slot:</strong> <%= order.delivery_time_slot %></div>
+          <% } %>
+        </div>
+
+        <!-- Cancel Order Action (FR-30, BR-9) -->
+        <% const cancellable = ['placed', 'confirmed', 'awaiting_payment'].includes(order.status); %>
+        <% if (cancellable) { %>
+          <form action="/customer/orders/<%= order.id %>/cancel" method="POST" style="margin-top: 1.25rem;" onsubmit="return confirm('Are you sure you want to cancel this order? Stock will be immediately restored.');">
+            <button type="submit" class="btn btn-danger btn-block" style="width: 100%; padding: 0.65rem;">
+              ✕ Cancel Order
+            </button>
+          </form>
+        <% } %>
+      </div>
+
+      <!-- Shipping Information -->
+      <div class="card" style="padding: 1.25rem;">
+        <h3 style="margin-bottom: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; font-size: 0.95rem;">
+          📦 Delivery Address
+        </h3>
+        <div style="font-size: 0.85rem; line-height: 1.5;">
+          <div><strong><%= order.recipient_name %></strong></div>
+          <div>📞 <%= order.recipient_phone %></div>
+          <div style="margin-top: 0.35rem;"><%= order.shipping_address %></div>
+          <div><%= order.shipping_city %></div>
+          <% if (order.delivery_notes) { %>
+            <div style="margin-top: 0.5rem; font-style: italic; color: var(--text-muted);">
+              Note: "<%= order.delivery_notes %>"
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

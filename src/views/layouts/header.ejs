@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="<%= typeof currentLang !== 'undefined' ? currentLang : 'en' %>" dir="<%= typeof isRtl !== 'undefined' && isRtl ? 'rtl' : 'ltr' %>">
+<head>
+  <meta charset="UTF-8">
+  <!-- Desktop layout on every device: phones render a 1280px-wide page scaled to fit (pinch to zoom still works) -->
+  <meta name="viewport" content="width=1280, minimum-scale=0.1, maximum-scale=5, user-scalable=yes">
+  <title><%= typeof title !== 'undefined' ? title + ' | ' : '' %><%= typeof t !== 'undefined' ? t('brand_name') : 'Shopping Wopping' %></title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#2c3643">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/market.css">
+  <link rel="stylesheet" href="/css/role-theme.css">
+  <link rel="stylesheet" href="/css/responsive.css?v=2">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;0,9..40,800;1,9..40,800&display=swap">
+  <link rel="stylesheet" href="/css/enterprise.css?v=8">
+  <link rel="stylesheet" href="/css/shop-buttons.css?v=3">
+  <link rel="stylesheet" href="/css/lamp-intro.css?v=4">
+  <% if (typeof isRtl !== 'undefined' && isRtl) { %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="/css/rtl.css">
+  <% } %>
+</head>
+<body data-role="<%= (typeof currentUser !== 'undefined' && currentUser && currentUser.role) ? currentUser.role : 'guest' %>" data-area="<%= (typeof isAdminArea !== 'undefined' && isAdminArea) ? 'admin' : '' %>" dir="<%= typeof isRtl !== 'undefined' && isRtl ? 'rtl' : 'ltr' %>">
+  <% if (typeof showLamp !== 'undefined' && showLamp) { %>
+    <%- include('../partials/lamp-intro') %>
+  <% } %>
+  <header class="ent-header">
+    <!-- Utility bar -->
+    <div class="ent-util">
+      <div class="ent-wrap">
+        <div class="ent-util-l"><%= t('ent_help_advice', 'Free help & advice') %> <a href="/chat" class="ent-underline"><%= t('ent_learn_more', 'Learn more') %></a></div>
+        <div class="ent-util-r">
+          <a href="/customer/orders"><%= t('my_orders') %></a>
+          <a href="/auth/register?role=seller"><%= t('sell_on') %></a>
+          <% if (!currentUser) { %>
+            <a href="/auth/choose?mode=register"><%= t('sign_up') %></a>
+            <a href="/auth/choose?mode=login"><%= t('login') %></a>
+          <% } else { %>
+            <a href="/auth/logout"><%= t('logout') %></a>
+          <% } %>
+          <a href="/language/<%= currentLang === 'ur' ? 'en' : 'ur' %>" class="ent-lang"><%= currentLang === 'ur' ? 'English' : 'اردو' %></a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main bar: menu, brand, search pill, account, cart -->
+    <div class="top-bar ent-main">
+      <div class="ent-wrap ent-main-row">
+        <div class="brand-group">
+          <a href="/" class="brand ent-brand" title="<%= t('brand_name') %>" aria-label="<%= t('brand_name') %>">
+            <span class="ent-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h14l-1.6 8.2a2 2 0 0 1-2 1.6H9.4a2 2 0 0 1-2-1.6L5.5 4H3"/><circle cx="10" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
+            </span>
+            <span class="ent-brand-text"><%= t('brand_name') %></span>
+          </a>
+        </div>
+
+        <% const _onHome = (typeof path !== 'undefined' && (path === '/' || path === '/catalog')) && !(typeof filters !== 'undefined' && filters && Object.values(filters).some(Boolean)); %>
+        <% if (!_onHome) { %>
+          <button type="button" class="sb-back" id="sb_back" aria-label="<%= currentLang === 'ur' ? 'واپس' : 'Back' %>">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
+          </button>
+        <% } %>
+
+        <!-- Header search with category select + live suggestions (FR-2, FR-59) -->
+        <div class="header-search-container ent-search" id="header_search_container">
+          <form action="/catalog" method="GET" class="header-search-form ent-search-form" id="header_search_form" autocomplete="off">
+            <label class="ent-search-cat">
+              <span class="sr-only">Category</span>
+              <select name="category" aria-label="Category">
+                <option value=""><%= t('ent_all', 'All') %></option>
+                <% (typeof navCategories !== 'undefined' ? navCategories : []).forEach(function(c) { %>
+                  <option value="<%= c.id %>" <%= (typeof filters !== 'undefined' && filters && String(filters.category) === String(c.id)) ? 'selected' : '' %>><%= c.name %></option>
+                <% }) %>
+              </select>
+              <svg class="ent-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </label>
+            <input type="text" name="q" id="global_search_input" class="header-search-input"
+              placeholder="<%= typeof t !== 'undefined' ? t('search_placeholder') : 'Search products…' %>"
+              value="<%= typeof filters !== 'undefined' && filters && filters.q ? filters.q : '' %>"
+              autocomplete="off" spellcheck="false">
+            <button type="button" class="sb-clear" id="sb_clear" aria-label="<%= currentLang === 'ur' ? 'صاف کریں' : 'Clear search' %>" hidden>&times;</button>
+            <button type="button" class="ent-mic" id="ent_mic_btn" title="Voice search" aria-label="Voice search" hidden>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="22"/></svg>
+            </button>
+            <button type="submit" class="header-search-btn ent-search-go" title="Search <%= t('brand_name') %>" aria-label="Search">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            </button>
+          </form>
+          <div class="search-suggestions-dropdown" id="search_suggestions_dropdown" style="display: none;">
+            <div id="suggestions_content"></div>
+          </div>
+        </div>
+
+        <nav class="ent-icons" aria-label="Account">
+          <% if (currentUser) { %>
+            <a href="/notifications" class="ent-icon-btn" title="Notifications" aria-label="Notifications">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+              <% if (typeof unreadNotifications !== 'undefined' && unreadNotifications > 0) { %><b class="ent-badge"><%= unreadNotifications > 99 ? '99+' : unreadNotifications %></b><% } %>
+            </a>
+          <% } %>
+          <a href="<%= currentUser ? (currentUser.role === 'customer' ? '/customer/profile' : (currentUser.role === 'seller' ? '/seller/dashboard' : '/admin/dashboard')) : '/auth/choose?mode=login' %>" class="ent-icon-btn ent-account" title="<%= currentUser ? currentUser.name : t('login') %>" aria-label="Account">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4.2"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/></svg>
+            <% if (currentUser) {
+              var _parts = String(currentUser.name || '').trim().split(/\s+/);
+              while (_parts.length > 1 && /^(mr|mrs|ms|miss|dr|prof)\.?$/i.test(_parts[0])) { _parts.shift(); }
+              var _roleLabel = { customer: 'Buyer', seller: 'Seller', admin: 'Admin', rider: 'Rider' }[currentUser.role] || currentUser.role; %>
+            <span class="ent-hello"><%= _parts[0] %></span>
+            <span class="ent-role ent-role-<%= currentUser.role %>" title="You are signed in as <%= _roleLabel %>"><i></i><%= _roleLabel %></span>
+          <% } %>
+          </a>
+          <a href="/cart" class="ent-icon-btn" title="<%= t('cart') %>" aria-label="<%= t('cart') %>">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-2 11H5L3 9z"/><path d="M8 9l3-6M16 9l-3-6"/></svg>
+          </a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Navigation row -->
+    <div class="ent-navrow">
+      <div class="ent-wrap ent-navrow-in">
+        <ul class="ent-nav">
+          <li class="ent-has-menu">
+            <a href="/catalog" class="ent-nav-link"><%= t('ent_shop', 'Shop') %>
+              <svg class="ent-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+            <div class="ent-menu">
+              <% (typeof navCategories !== 'undefined' ? navCategories : []).forEach(function(c) { %>
+                <a href="/catalog?category=<%= c.id %>"><%= c.name %></a>
+              <% }) %>
+              <a href="/catalog" class="ent-menu-all"><%= t('ent_view_all', 'View all products') %> &rarr;</a>
+            </div>
+          </li>
+          <li><a href="/catalog?sort=newest" class="ent-nav-link"><%= t('new_arrivals') %></a></li>
+          <li><a href="/catalog?sort=price_low" class="ent-nav-link"><%= t('low_prices') %></a></li>
+          <li><a href="/catalog?sort=rating" class="ent-nav-link"><%= t('top_shops') %></a></li>
+        </ul>
+        <div class="ent-nav-r">
+          <a href="/customer/wishlist" class="ent-nav-link ent-dim"><%= t('wishlist') %></a>
+          <a href="/customer/wallet" class="ent-nav-link ent-dim"><%= t('wallet') %></a>
+          <a href="/chat" class="ent-pill-btn">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <%= t('ent_expert_help', 'Expert help') %>
+          </a>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Live Suggestions Autocomplete Script -->
+    <script>
+      (function() {
+        const searchInput = document.getElementById('global_search_input');
+        const dropdown = document.getElementById('search_suggestions_dropdown');
+        const content = document.getElementById('suggestions_content');
+        let debounceTimer = null;
+
+        if (!searchInput || !dropdown || !content) return;
+
+        function fetchSuggestions(query) {
+          fetch('/api/v1/search/suggestions?q=' + encodeURIComponent(query))
+            .then(res => res.json())
+            .then(data => {
+              if (!data.success) return;
+              renderSuggestions(data.suggestions || [], data.categories || [], query);
+            })
+            .catch(err => console.log('Suggestion error:', err));
+        }
+
+        function renderSuggestions(items, categories, query) {
+          if ((!items || items.length === 0) && (!categories || categories.length === 0)) {
+            if (query && query.trim().length > 0) {
+              content.innerHTML = '<div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">No exact products found for "<strong>' + escapeHtml(query) + '</strong>".<br><a href="/catalog?q=' + encodeURIComponent(query) + '" style="color: var(--primary); font-weight: 600; display: inline-block; margin-top: 0.4rem;">Browse All Catalog Results &rarr;</a></div>';
+              dropdown.style.display = 'block';
+            } else {
+              dropdown.style.display = 'none';
+            }
+            return;
+          }
+
+          let html = '';
+
+          // Matched categories chips
+          if (categories && categories.length > 0) {
+            html += '<div class="suggestion-section-title">Categories</div>';
+            html += '<div style="padding: 0.2rem 0.85rem 0.5rem 0.85rem;">';
+            categories.forEach(c => {
+              html += '<a href="/catalog?category=' + c.id + '" class="suggestion-category-tag">📂 ' + escapeHtml(c.name) + '</a>';
+            });
+            html += '</div>';
+          }
+
+          // Matched products list
+          if (items && items.length > 0) {
+            html += '<div class="suggestion-section-title">' + (query && query.trim() ? 'Matching Products' : 'Popular on Shopping Wopping') + '</div>';
+            items.forEach(item => {
+              const imgUrl = (item.image_url && item.image_url !== '/images/product-default.png') ? item.image_url : '/images/product-default.svg';
+              const priceDisplay = item.sale_price ? ('Rs. ' + item.sale_price + ' <span style="font-size:0.75rem; text-decoration:line-through; color:#999; margin-left:3px;">Rs. ' + item.price + '</span>') : ('Rs. ' + item.price);
+              
+              html += '<a href="/products/' + item.id + '" class="suggestion-item">';
+              html += '  <img src="' + imgUrl + '" onerror="this.onerror=null; this.src=\'/images/product-default.svg\';" class="suggestion-thumb" alt="' + escapeHtml(item.name) + '">';
+              html += '  <div class="suggestion-info">';
+              html += '    <div class="suggestion-name">' + highlightMatch(item.name, query) + '</div>';
+              html += '    <div class="suggestion-meta">' + escapeHtml(item.category_name || '') + (item.shop_name ? (' • ' + escapeHtml(item.shop_name)) : '') + '</div>';
+              html += '  </div>';
+              html += '  <div class="suggestion-price">' + priceDisplay + '</div>';
+              html += '</a>';
+            });
+          }
+
+          if (query && query.trim().length > 0) {
+            html += '<a href="/catalog?q=' + encodeURIComponent(query) + '" class="suggestion-footer-link">🔍 View all results for "<strong>' + escapeHtml(query) + '</strong>" &rarr;</a>';
+          }
+
+          content.innerHTML = html;
+          dropdown.style.display = 'block';
+        }
+
+        function highlightMatch(text, query) {
+          if (!query || !query.trim()) return escapeHtml(text);
+          const escaped = escapeHtml(text);
+          const regex = new RegExp('(' + query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+          return escaped.replace(regex, '<span style="color: var(--primary); font-weight: 700; text-decoration: underline;">$1</span>');
+        }
+
+        function escapeHtml(str) {
+          if (!str) return '';
+          return String(str).replace(/[&<>"']/g, function(m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+          });
+        }
+
+        // Event Listeners
+        searchInput.addEventListener('input', function() {
+          clearTimeout(debounceTimer);
+          const val = this.value;
+          debounceTimer = setTimeout(() => {
+            fetchSuggestions(val);
+          }, 180);
+        });
+
+        searchInput.addEventListener('focus', function() {
+          fetchSuggestions(this.value);
+        });
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+          const container = document.getElementById('header_search_container');
+          if (container && !container.contains(e.target)) {
+            dropdown.style.display = 'none';
+          }
+        });
+
+        // Close on Escape key
+        document.addEventListener('keydown', function(e) {
+          if (e.key === 'Escape') {
+            dropdown.style.display = 'none';
+          }
+        });
+      })();
+
+
+      // Voice search (shown only where the browser supports it)
+      (function() {
+        const mic = document.getElementById('ent_mic_btn');
+        const input = document.getElementById('global_search_input');
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!mic || !input || !SR) return;
+        mic.hidden = false;
+        mic.addEventListener('click', function() {
+          const r = new SR();
+          r.lang = document.documentElement.lang === 'ur' ? 'ur-PK' : 'en-US';
+          mic.classList.add('is-live');
+          r.onresult = function(e) { input.value = e.results[0][0].transcript; input.dispatchEvent(new Event('input')); input.form.submit(); };
+          r.onend = r.onerror = function() { mic.classList.remove('is-live'); };
+          try { r.start(); } catch (_) { mic.classList.remove('is-live'); }
+        });
+      })();
+    </script>
+  </header>
+
+    <!-- Trust strip -->
+  <div class="ent-usp">
+    <div class="ent-wrap ent-usp-in">
+      <span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="6" width="14" height="10" rx="1"/><path d="M15 9h4l3 3v4h-7z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg><b><%= t('ent_usp1', 'Cash on delivery available') %></b></span>
+      <span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><circle cx="9" cy="10" r=".6"/><circle cx="13" cy="10" r=".6"/><circle cx="17" cy="10" r=".6"/></svg><b><%= t('ent_usp2', 'Free help & advice') %></b></span>
+      <span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><b><%= t('ent_usp3', 'Hassle-free returns') %></b></span>
+      <span><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/></svg><b><%= t('ent_usp4', 'Verified local shops') %></b></span>
+    </div>
+  </div>
+
+  <main class="<%= (typeof path !== 'undefined' && (path.indexOf('/auth') === 0 || path.indexOf('/gateway') === 0)) ? '' : 'page-wide' %>">
+    <% if (typeof success !== 'undefined' && success) { %>
+      <div class="alert alert-success"><%= success %></div>
+    <% } %>
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="alert alert-danger"><%= error %></div>
+    <% } %>

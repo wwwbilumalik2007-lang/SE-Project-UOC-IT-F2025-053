@@ -1,0 +1,368 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <a href="/catalog">Catalog</a> &gt; <span><%= product.category_name %></span> &gt; <span><%= product.name %></span>
+    </div>
+
+    <!-- Wishlist Button (FR-57) -->
+    <% if (typeof user !== 'undefined' && user) { %>
+      <form action="/customer/wishlist/toggle" method="POST" style="margin: 0;">
+        <input type="hidden" name="productId" value="<%= product.id %>">
+        <button type="submit" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+          <span><%= (typeof isInWishlist !== 'undefined' && isInWishlist) ? '❤️ Saved in Wishlist' : '🤍 Save to Wishlist' %></span>
+        </button>
+      </form>
+    <% } %>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
+    <!-- Product Photo Card -->
+    <% const mainImg = (product.image_url && product.image_url !== '/images/product-default.png') ? product.image_url : '/images/product-default.svg'; %>
+    <div class="card pv-gallery" style="padding: 1.5rem; background: #ffffff;">
+      <div class="pv-photo">
+        <img src="<%= mainImg %>" onerror="this.onerror=null; this.src='/images/product-default.svg';" alt="<%= product.name %>">
+      </div>
+    </div>
+
+    <!-- Details Card -->
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; padding: 1.5rem;">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+          <h1 style="font-size: 1.6rem; line-height: 1.3; margin: 0;"><%= product.name %></h1>
+        </div>
+        <a href="#reviews" class="rv-headline">
+          <% if (product.review_count > 0) { %>
+            <span class="rv-stars" style="--v:<%= product.product_rating %>">★★★★★</span>
+            <b><%= Number(product.product_rating).toFixed(1) %></b> <span>(<%= product.review_count %> <%= t('rv_reviews_word') %>)</span>
+          <% } else { %>
+            <span class="rv-stars" style="--v:0">★★★★★</span> <span><%= t('rv_no_rating') %></span>
+          <% } %>
+        </a>
+
+        <div style="margin-bottom: 1rem;">
+          <span style="font-size: 0.85rem; color: var(--text-muted);">SKU: <strong id="product_sku"><%= product.sku %></strong></span> • 
+          <span style="font-size: 0.85rem; color: var(--text-muted);">Category: <strong><%= product.category_name %></strong></span>
+        </div>
+
+        <!-- Price Display -->
+        <div style="margin: 1.25rem 0;">
+          <span style="font-size: 1.8rem; font-weight: 700; color: #d92d20;" id="display_price">Rs. <%= product.active_sale_price || product.price %></span>
+          <% if (product.active_sale_price) { %>
+            <span class="old-price" style="font-size: 1.2rem; text-decoration: line-through; color: var(--text-muted); margin-left: 0.5rem;" id="display_original_price">Rs. <%= product.price %></span>
+            <span class="badge badge-packed" style="margin-left: 0.5rem; background: #fee2e2; color: #b91c1c;">Special Sale</span>
+          <% } %>
+        </div>
+
+        <!-- Product Variants (FR-59) -->
+        <% if (typeof variants !== 'undefined' && variants.length > 0) { %>
+          <div style="background: #f6f4ec; border: 1px solid #e2e5d8; border-radius: 8px; padding: 0.85rem; margin-bottom: 1.25rem;">
+            <label style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text);">
+              Select Variant / Size / Unit:
+            </label>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <% variants.forEach((v, index) => { %>
+                <button type="button" class="variant-chip <%= index === 0 ? 'active' : '' %>" 
+                        data-variant-id="<%= v.id %>"
+                        data-price="<%= v.price %>" 
+                        data-sku="<%= v.sku %>" 
+                        data-stock="<%= v.stock_qty %>"
+                        style="padding: 0.45rem 0.85rem; border: 1px solid <%= index === 0 ? 'var(--primary)' : '#cbd2bc' %>; background: <%= index === 0 ? '#e8ede0' : '#fff' %>; border-radius: 6px; font-size: 0.85rem; cursor: pointer;"
+                        onclick="selectVariant(this)">
+                  <strong><%= v.variant_name %></strong> — Rs. <%= parseFloat(v.price).toFixed(2) %> (<%= v.stock_qty %> left)
+                </button>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+
+        <div style="margin-bottom: 1.25rem;">
+          <% if (product.stock_qty > 0) { %>
+            <span class="badge badge-in-stock" style="font-size: 0.85rem; padding: 0.4rem 0.75rem; background: #e8f5e9; color: #2e7d32;" id="stock_badge">
+              ✓ Real-Time Stock: <%= product.stock_qty %> units available
+            </span>
+          <% } else { %>
+            <span class="badge badge-low-stock" style="font-size: 0.85rem; padding: 0.4rem 0.75rem; background: #fee2e2; color: #b91c1c;" id="stock_badge">
+              ✕ Out of Stock
+            </span>
+          <% } %>
+        </div>
+
+        <p style="color: var(--text-main); line-height: 1.6; margin-bottom: 1.5rem;">
+          <%= product.description %>
+        </p>
+
+        <!-- Merchant Info Card & Chat (FR-63) -->
+        <div style="background: var(--bg-body); border-radius: var(--radius); padding: 1rem; margin-bottom: 1.5rem; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <div style="font-size: 0.8rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted);">Sold by Merchant</div>
+            <div style="font-size: 1.1rem; font-weight: 700; color: var(--primary); margin: 0.25rem 0;">
+              🏪 <%= product.shop_name %>
+              <% if (product.shop_rating > 0) { %>
+                <span style="color: #f39c12; font-size: 0.95rem;">★ <%= product.shop_rating %> / 5.0</span>
+              <% } %>
+            </div>
+            <div style="font-size: 0.85rem; color: var(--text-muted);">📍 <%= product.shop_address %> | 📞 <%= product.shop_phone %></div>
+          </div>
+          <div>
+            <a href="/chat/shop/<%= product.shop_id %>?product=<%= product.id %>" class="btn btn-secondary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+              <span>💬</span> Chat Merchant
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add to Cart & Buy Now Form -->
+      <div>
+        <% if (product.stock_qty > 0) { %>
+          <form action="/cart/add" method="POST" id="add_to_cart_form">
+            <input type="hidden" name="productId" value="<%= product.id %>">
+            <input type="hidden" name="variantId" id="selected_variant_id" value="">
+            
+            <div style="display: flex; gap: 0.75rem; align-items: flex-end; margin-bottom: 0.75rem;">
+              <div style="width: 90px;">
+                <label style="font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 0.25rem;">Quantity</label>
+                <input type="number" name="quantity" value="1" min="1" max="<%= product.stock_qty %>" class="form-control" id="cart_qty" required>
+              </div>
+              <div style="flex: 1;">
+                <button type="submit" class="btn btn-sage btn-block" style="padding: 0.75rem; width: 100%; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
+                  <span>🛒</span> Add to Cart
+                </button>
+              </div>
+            </div>
+
+            <!-- Instant Checkout Button -->
+            <button type="submit" name="buyNow" value="1" class="btn btn-block" style="background: var(--secondary); color: #ffffff; padding: 0.75rem; width: 100%; font-size: 1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 0.4rem; border: none; cursor: pointer; border-radius: 999px; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+              <span>⚡</span> Buy Now (Instant Checkout)
+            </button>
+          </form>
+        <% } else { %>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary btn-block" disabled style="padding: 0.75rem; flex: 1;">Item Out of Stock</button>
+            <% if (typeof user !== 'undefined' && user) { %>
+              <form action="/customer/stock-alerts/subscribe" method="POST" style="margin: 0;">
+                <input type="hidden" name="product_id" value="<%= product.id %>">
+                <input type="hidden" name="alert_type" value="back_in_stock">
+                <button type="submit" class="btn btn-primary" style="padding: 0.75rem;">🔔 Notify When Available</button>
+              </form>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ratings & Reviews (FR-9, FR-61, BR-24) -->
+  <% const RS = reviewSummary || { total: 0, average: 0, counts: {1:0,2:0,3:0,4:0,5:0} };
+     const RF = reviewFilters || { sort: 'relevance', star: null, photos: false };
+     const rvNum = n => Number(n).toLocaleString(currentLang === 'ur' ? 'en-US' : undefined);
+     const rvBase = '/products/' + product.id;
+     const rvLink = (o) => { const p = Object.assign({ rsort: RF.sort, rstar: RF.star || '', rphotos: RF.photos ? 1 : '' }, o);
+       const qs = Object.keys(p).filter(k => p[k] !== '' && p[k] !== null && !(k === 'rsort' && p[k] === 'relevance')).map(k => k + '=' + encodeURIComponent(p[k])).join('&');
+       return rvBase + (qs ? '?' + qs : '') + '#reviews'; };
+     const state = (typeof reviewState !== 'undefined' && reviewState) ? reviewState.state : 'guest'; %>
+  <section class="rv" id="reviews">
+    <h3 class="rv-title">
+      <% if (currentLang === 'ur') { %><%= product.name %> <%= t('rv_title_post') %><% } else { %><%= t('rv_title_pre') %> <%= product.name %><% } %>
+    </h3>
+
+    <% if (reviewFlash && reviewFlash.success) { %><div class="rv-flash rv-ok">✅ <%= t('rv_thanks') %></div><% } %>
+    <% if (reviewFlash && reviewFlash.error) { %><div class="rv-flash rv-bad">⚠️ <%= reviewFlash.error %></div><% } %>
+
+    <div class="rv-summary">
+      <div class="rv-score">
+        <div class="rv-avg"><b><%= RS.total ? RS.average.toFixed(1) : '–' %></b><span>/5</span></div>
+        <span class="rv-stars rv-stars-lg" style="--v:<%= RS.average %>" aria-label="<%= RS.average %> / 5">★★★★★</span>
+        <div class="rv-count"><%= RS.total ? t('rv_ratings_count').replace('{n}', rvNum(RS.total)) : t('rv_no_rating') %></div>
+      </div>
+
+      <div class="rv-bars">
+        <% [5,4,3,2,1].forEach(n => { const c = RS.counts[n] || 0; const pct = RS.total ? Math.round(c / RS.total * 100) : 0; %>
+          <a class="rv-bar-row <%= RF.star === n ? 'is-on' : '' %>" href="<%= rvLink({ rstar: RF.star === n ? '' : n }) %>" title="<%= t('rv_n_star').replace('{n}', n) %>">
+            <span class="rv-stars" style="--v:<%= n %>">★★★★★</span>
+            <span class="rv-bar"><i style="width:<%= pct %>%"></i></span>
+            <span class="rv-bar-n"><%= rvNum(c) %></span>
+          </a>
+        <% }) %>
+      </div>
+
+      <div class="rv-cta">
+        <% if (state === 'can_review') { %>
+          <a href="#rv_form" class="rv-btn" onclick="document.getElementById('rv_form').open = true">✍️ <%= t('rv_write') %></a>
+        <% } else if (state === 'guest') { %>
+          <a href="/auth/login?redirect=<%= encodeURIComponent(rvBase) %>" class="rv-btn">🔑 <%= t('rv_login') %></a>
+        <% } else if (state === 'already_reviewed') { %>
+          <span class="rv-note">✅ <%= t('rv_already') %></span>
+        <% } else { %>
+          <span class="rv-note">🛍️ <%= t('rv_customer_only') %></span>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (state === 'can_review') { %>
+      <details class="rv-form" id="rv_form" <%= (reviewFlash && reviewFlash.error) ? 'open' : '' %>>
+        <summary>✍️ <%= t('rv_write') %> <% if (reviewState.verified) { %><small>· <%= t('rv_verified') %></small><% } %></summary>
+        <form action="/customer/reviews/add" method="POST" enctype="multipart/form-data" id="rv_form_el">
+          <input type="hidden" name="product_id" value="<%= product.id %>">
+
+          <label class="rv-label"><%= t('rv_your_rating') %> *</label>
+          <div class="rv-picker">
+            <div class="rv-pick-stars" dir="ltr">
+              <% for (let n = 5; n >= 1; n--) { %>
+                <input type="radio" name="rating" id="rv_s<%= n %>" value="<%= n %>" required>
+                <label for="rv_s<%= n %>" title="<%= t('rv_r' + n) %>" data-n="<%= n %>">★</label>
+              <% } %>
+            </div>
+            <span class="rv-pick-word" id="rv_pick_word"><%= t('rv_pick_rating') %></span>
+          </div>
+
+          <label class="rv-label" for="rv_comment"><%= t('rv_your_feedback') %> *</label>
+          <textarea name="comment" id="rv_comment" rows="4" maxlength="1000" minlength="3" required placeholder="<%= t('rv_placeholder') %>"></textarea>
+          <div class="rv-chars"><span id="rv_left">1000</span> <%= t('rv_chars') %></div>
+
+          <label class="rv-label"><%= t('rv_add_photos') %></label>
+          <input type="file" name="review_photos" id="rv_files" accept="image/*" multiple class="rv-file">
+          <div class="rv-previews" id="rv_previews"></div>
+
+          <button type="submit" class="rv-btn rv-btn-big"><%= t('rv_submit') %></button>
+        </form>
+      </details>
+    <% } %>
+
+    <form method="GET" action="<%= rvBase %>#reviews" class="rv-toolbar" id="rv_toolbar">
+      <div class="rv-toolbar-title"><%= t('rv_reviews') %> <% if (RS.total) { %><small>(<%= rvNum(RS.total) %>)</small><% } %></div>
+      <label class="rv-tool">↕ <%= t('rv_sort') %>:
+        <select name="rsort" onchange="this.form.submit()">
+          <% [['relevance','rv_relevance'],['newest','rv_newest'],['highest','rv_highest'],['lowest','rv_lowest']].forEach(o => { %>
+            <option value="<%= o[0] %>" <%= RF.sort === o[0] ? 'selected' : '' %>><%= t(o[1]) %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label class="rv-tool">⏷ <%= t('rv_filter') %>:
+        <select name="rstar" onchange="this.form.submit()">
+          <option value=""><%= t('rv_all_star') %></option>
+          <% [5,4,3,2,1].forEach(n => { %><option value="<%= n %>" <%= RF.star === n ? 'selected' : '' %>><%= t('rv_n_star').replace('{n}', n) %></option><% }) %>
+        </select>
+      </label>
+      <label class="rv-tool rv-check"><input type="checkbox" name="rphotos" value="1" <%= RF.photos ? 'checked' : '' %> onchange="this.form.submit()"> 📷 <%= t('rv_with_photos') %></label>
+    </form>
+
+    <% if (!reviews.length) { %>
+      <div class="rv-empty">
+        <% if (RS.total) { %>
+          <%= t('rv_no_match') %> <a href="<%= rvBase %>#reviews"><%= t('rv_clear') %></a>
+        <% } else { %>
+          ⭐ <%= t('rv_no_reviews') %>
+        <% } %>
+      </div>
+    <% } else { %>
+      <div class="rv-list" id="rv_list">
+        <% reviews.forEach((r, i) => { %>
+          <article class="rv-item" <%= i >= 10 ? 'hidden' : '' %>>
+            <span class="rv-stars" style="--v:<%= r.rating %>">★★★★★</span>
+            <div class="rv-meta">
+              <b><%= r.customer_name %></b>
+              <% if (r.is_verified_purchase) { %><span class="rv-badge">✓ <%= t('rv_verified') %></span><% } %>
+              <time><%= new Date(r.created_at).toLocaleDateString(currentLang === 'ur' ? 'ur-PK' : undefined, { year: 'numeric', month: 'short', day: 'numeric' }) %></time>
+            </div>
+            <p class="rv-text"><%= r.comment %></p>
+            <% if (r.photos && r.photos.length) { %>
+              <div class="rv-photos">
+                <% r.photos.forEach(ph => { %><img src="<%= ph %>" alt="" loading="lazy" onclick="rvOpen(this.src)"><% }) %>
+              </div>
+            <% } %>
+            <% if (r.seller_reply) { %>
+              <div class="rv-reply"><b><%= t('rv_seller_reply') %></b><p><%= r.seller_reply %></p></div>
+            <% } %>
+            <div class="rv-foot">
+              <% if (user) { %>
+                <button type="button" class="rv-like <%= r.voted ? 'is-on' : '' %>" data-id="<%= r.id %>" onclick="rvHelpful(this)">👍 <span><%= r.helpful_count %></span> <small><%= t('rv_helpful') %></small></button>
+              <% } else { %>
+                <a class="rv-like" href="/auth/login?redirect=<%= encodeURIComponent(rvBase) %>">👍 <span><%= r.helpful_count %></span> <small><%= t('rv_helpful') %></small></a>
+              <% } %>
+              <% if (user) { %>
+                <form action="/reviews/<%= r.id %>/report" method="POST" onsubmit="return confirm('<%= t('rv_confirm_report') %>');"><button type="submit" class="rv-report">🚩 <%= t('rv_report') %></button></form>
+              <% } %>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+      <% if (reviews.length > 10) { %>
+        <button type="button" class="rv-more" id="rv_more"><%= t('rv_load_more') %> (<%= reviews.length - 10 %>)</button>
+      <% } %>
+    <% } %>
+  </section>
+
+  <div class="rv-lightbox" id="rv_lightbox" hidden onclick="this.hidden = true"><img alt=""></div>
+  <script>
+    (function () {
+      var words = { 1: <%- JSON.stringify(t('rv_r1')) %>, 2: <%- JSON.stringify(t('rv_r2')) %>, 3: <%- JSON.stringify(t('rv_r3')) %>, 4: <%- JSON.stringify(t('rv_r4')) %>, 5: <%- JSON.stringify(t('rv_r5')) %> };
+      document.querySelectorAll('.rv-pick-stars input').forEach(function (i) {
+        i.addEventListener('change', function () { document.getElementById('rv_pick_word').textContent = words[i.value]; });
+      });
+      var ta = document.getElementById('rv_comment');
+      if (ta) ta.addEventListener('input', function () { document.getElementById('rv_left').textContent = 1000 - ta.value.length; });
+      var files = document.getElementById('rv_files');
+      if (files) files.addEventListener('change', function () {
+        var box = document.getElementById('rv_previews'); box.innerHTML = '';
+        Array.prototype.slice.call(files.files, 0, 3).forEach(function (f) {
+          var im = document.createElement('img'); im.src = URL.createObjectURL(f); box.appendChild(im);
+        });
+        if (files.files.length > 3) {
+          var dt = new DataTransfer(); Array.prototype.slice.call(files.files, 0, 3).forEach(function (f) { dt.items.add(f); }); files.files = dt.files;
+        }
+      });
+      var more = document.getElementById('rv_more');
+      if (more) more.addEventListener('click', function () {
+        var hidden = document.querySelectorAll('#rv_list .rv-item[hidden]');
+        Array.prototype.slice.call(hidden, 0, 10).forEach(function (el) { el.hidden = false; });
+        var left = document.querySelectorAll('#rv_list .rv-item[hidden]').length;
+        if (!left) more.remove(); else more.textContent = <%- JSON.stringify(t('rv_load_more')) %> + ' (' + left + ')';
+      });
+    })();
+    function rvOpen(src) { var lb = document.getElementById('rv_lightbox'); lb.querySelector('img').src = src; lb.hidden = false; }
+    function rvHelpful(btn) {
+      fetch('/reviews/' + btn.dataset.id + '/helpful', { method: 'POST', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (d.success) { btn.querySelector('span').textContent = d.count; btn.classList.toggle('is-on', d.voted); } });
+    }
+  </script>
+</div>
+
+<script>
+  function selectVariant(btn) {
+    document.querySelectorAll('.variant-chip').forEach(b => {
+      b.style.borderColor = '#cbd2bc';
+      b.style.background = '#fff';
+    });
+    btn.style.borderColor = 'var(--primary)';
+    btn.style.background = '#e8ede0';
+
+    const price = btn.getAttribute('data-price');
+    const sku = btn.getAttribute('data-sku');
+    const stock = parseInt(btn.getAttribute('data-stock'), 10);
+    const variantId = btn.getAttribute('data-variant-id');
+
+    document.getElementById('display_price').innerText = 'Rs. ' + parseFloat(price).toFixed(2);
+    document.getElementById('product_sku').innerText = sku;
+    document.getElementById('selected_variant_id').value = variantId;
+
+    const stockBadge = document.getElementById('stock_badge');
+    if (stock > 0) {
+      stockBadge.className = 'badge badge-in-stock';
+      stockBadge.style.background = '#e8f5e9';
+      stockBadge.style.color = '#2e7d32';
+      stockBadge.innerText = '✓ Real-Time Stock: ' + stock + ' units available';
+      const cartQty = document.getElementById('cart_qty');
+      if (cartQty) cartQty.max = stock;
+    } else {
+      stockBadge.className = 'badge badge-low-stock';
+      stockBadge.style.background = '#fee2e2';
+      stockBadge.style.color = '#b91c1c';
+      stockBadge.innerText = '✕ Out of Stock';
+    }
+  }
+</script>
+
+<%- include('../layouts/footer') %>

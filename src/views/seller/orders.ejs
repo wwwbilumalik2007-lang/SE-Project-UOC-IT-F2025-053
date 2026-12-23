@@ -1,0 +1,68 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">Customer Orders (<%= orders.length %>)</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Incoming fulfillment queue for <strong><%= shop.name %></strong>
+      </p>
+    </div>
+
+    <!-- Filter by status -->
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="/seller/orders" class="btn btn-sm <%= !statusFilter ? 'btn-primary' : 'btn-secondary' %>">All</a>
+      <a href="/seller/orders?status=placed" class="btn btn-sm <%= statusFilter === 'placed' ? 'btn-primary' : 'btn-secondary' %>">Placed</a>
+      <a href="/seller/orders?status=confirmed" class="btn btn-sm <%= statusFilter === 'confirmed' ? 'btn-primary' : 'btn-secondary' %>">Confirmed</a>
+      <a href="/seller/orders?status=packed" class="btn btn-sm <%= statusFilter === 'packed' ? 'btn-primary' : 'btn-secondary' %>">Packed</a>
+      <a href="/seller/orders?status=delivered" class="btn btn-sm <%= statusFilter === 'delivered' ? 'btn-primary' : 'btn-secondary' %>">Delivered</a>
+    </div>
+  </div>
+
+  <% if (orders.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1rem;">
+      <p style="color: var(--text-muted); font-size: 1.1rem;">No orders found under this status filter.</p>
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer & Phone</th>
+            <th>Items</th>
+            <th>Total Amount</th>
+            <th>Status</th>
+            <th>Deliver by</th>
+            <th>Placed At</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% orders.forEach(o => { %>
+            <tr style="<%= o.status === 'placed' ? 'background: #fff8e1;' : '' %>">
+              <td><strong><a href="/seller/orders/<%= o.id %>"><%= o.order_number %></a></strong></td>
+              <td>
+                <strong><%= o.customer_name %></strong><br>
+                <span style="font-size: 0.8rem; color: var(--text-muted);"><%= o.customer_phone %></span>
+              </td>
+              <td><%= o.item_count %> item(s)</td>
+              <td style="font-weight: 700; color: var(--primary);">Rs. <%= parseFloat(o.total_amount).toFixed(2) %></td>
+              <td><span class="badge badge-<%= o.status %>"><%= o.status.replace('_', ' ') %></span></td>
+              <td style="font-size: 0.8rem;">
+                <%= o.delivery_time_slot || 'Any time' %>
+                <% if (o.zone_eta) { %><br><span style="color: var(--text-muted);">Est. <%= o.zone_eta %></span><% } %>
+              </td>
+              <td style="font-size: 0.8rem; color: var(--text-muted);"><%= new Date(o.placed_at).toLocaleString() %></td>
+              <td>
+                <a href="/seller/orders/<%= o.id %>" class="btn btn-secondary btn-sm">Process</a>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

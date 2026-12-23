@@ -1,0 +1,657 @@
+<%- include('../layouts/header') %>
+
+<style>
+  .payment-method-card {
+    padding: 1rem 1.15rem;
+    border: 2px solid #e2e5d8;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    background: #ffffff;
+    user-select: none;
+    position: relative;
+  }
+  .payment-method-card:hover:not(.is-disabled) {
+    border-color: #8fa07f;
+    background: #faf8f3;
+  }
+  .payment-method-card:has(input[type="radio"]:checked),
+  .payment-method-card.is-selected {
+    border-color: #16a34a !important;
+    background: #f0fdf4 !important;
+    box-shadow: 0 0 0 2px #16a34a, 0 4px 16px rgba(22, 163, 74, 0.22) !important;
+  }
+  .payment-method-card.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: #f6f4ec;
+    border-color: #e2e5d8;
+  }
+  .payment-method-card input[type="radio"] {
+    accent-color: #16a34a;
+    width: 1.25rem;
+    height: 1.25rem;
+    cursor: pointer;
+  }
+</style>
+
+<div style="max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="margin-bottom: 1.5rem;">
+    <h1>Checkout & Place Order</h1>
+    <p style="color: var(--text-muted); font-size: 0.95rem;">
+      Review your shipping address and select your payment method.
+    </p>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-weight: 500;">
+      ⚠️ <%= error %>
+    </div>
+  <% } %>
+
+  <%
+    const numericTotal = parseFloat(grandTotal);
+    const codExceeded = numericTotal > parseFloat(codLimit);
+    const isHighRisk = user && (user.is_high_risk === 1 || user.failed_cod_count >= 2);
+    const codDisabledForUser = codExceeded || isHighRisk;
+  %>
+
+  <form action="/checkout" method="POST" id="checkout-form">
+    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.5rem; align-items: start;">
+      <!-- Shipping Information -->
+      <div class="card" style="padding: 1.5rem;">
+        <h3 style="margin-top: 0; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+          1. Shipping Destination
+        </h3>
+
+        <% if (addresses && addresses.length > 0) { %>
+          <div style="margin-bottom: 1rem;">
+            <label style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.35rem; display: block;">Select Saved Address:</label>
+            <div style="margin-bottom: 0.5rem;">
+              <input type="radio" id="addr_saved" name="address_option" value="saved" checked onclick="toggleAddressMode('saved')">
+              <label for="addr_saved" style="cursor: pointer; font-size: 0.9rem;">Deliver to one of my saved addresses</label>
+            </div>
+            <div style="margin-bottom: 1rem;">
+              <input type="radio" id="addr_new" name="address_option" value="new" onclick="toggleAddressMode('new')">
+              <label for="addr_new" style="cursor: pointer; font-size: 0.9rem;">Add a different shipping address</label>
+            </div>
+
+            <div id="saved_address_selector" style="margin-bottom: 1rem;">
+              <select name="saved_address_id" class="form-control" style="width: 100%; padding: 0.65rem; border: 1px solid #ccc; border-radius: 6px;">
+                <% addresses.forEach(addr => { %>
+                  <option value="<%= addr.id %>" <%= addr.is_default ? 'selected' : '' %>>
+                    <%= addr.recipient_name %> — <%= addr.address_line %>, <%= addr.city %> (<%= addr.phone %>)
+                  </option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+        <% } else { %>
+          <input type="hidden" name="address_option" value="new">
+        <% } %>
+
+        <div id="new_address_fields" style="<%= (addresses && addresses.length > 0) ? 'display: none;' : '' %>">
+          <div style="background: #f6f4ec; border: 1px solid #e2e5d8; border-left: 4px solid var(--primary); padding: 0.65rem 0.85rem; border-radius: 6px; margin-bottom: 0.85rem; font-size: 0.82rem; color: var(--text-main);">
+            📍 <strong>Delivery Address Notice:</strong> Please write your complete delivery address (House/Flat #, Street #, Mohallah / Sector, and City) to ensure smooth doorstep delivery.
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Recipient Name *</label>
+              <input type="text" name="recipient_name" class="form-control" value="<%= (addresses && addresses.length > 0) ? '' : (user ? user.name : '') %>" placeholder="e.g. Ali Khan" <%= (!addresses || addresses.length === 0) ? 'required' : '' %> style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;">
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Phone Number *</label>
+              <input type="tel" name="recipient_phone" class="form-control" value="<%= (addresses && addresses.length > 0) ? '' : (user ? user.phone : '') %>" placeholder="03**-*******" <%= (!addresses || addresses.length === 0) ? 'required' : '' %> style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;">
+            </div>
+          </div>
+
+          <div style="margin-bottom: 0.75rem;">
+            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Complete Delivery Address (House #, Street, Sector / Mohallah) *</label>
+            <textarea name="shipping_address" id="shipping_address" class="form-control" rows="2" placeholder="e.g. House # 14, Street 3, Sector F-7/2 or Model Town near Meezan Bank" <%= (!addresses || addresses.length === 0) ? 'required' : '' %> minlength="8" style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;"></textarea>
+          </div>
+
+          <div style="margin-bottom: 0.75rem;">
+            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">City / District (Anywhere in Pakistan) *</label>
+            <input type="text" name="shipping_city" id="shipping_city" class="form-control" list="pakistan_cities" value="<%= (addresses && addresses.length > 0 && addresses[0].city) ? addresses[0].city : '' %>" placeholder="e.g. Islamabad, Lahore, Karachi, Rawalpindi, Chakwal, etc." <%= (!addresses || addresses.length === 0) ? 'required' : '' %> style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;" oninput="matchDeliveryZone(this.value)">
+            <datalist id="pakistan_cities">
+              <option value="Islamabad">
+              <option value="Rawalpindi">
+              <option value="Lahore">
+              <option value="Karachi">
+              <option value="Faisalabad">
+              <option value="Multan">
+              <option value="Peshawar">
+              <option value="Quetta">
+              <option value="Sialkot">
+              <option value="Gujranwala">
+              <option value="Chakwal">
+              <option value="Sargodha">
+              <option value="Bahawalpur">
+              <option value="Abbottabad">
+              <option value="Gujrat">
+              <option value="Sukkur">
+              <option value="Hyderabad">
+              <option value="Jhelum">
+              <option value="Wah Cantt">
+              <option value="Mardan">
+              <option value="Rahim Yar Khan">
+              <option value="Sheikhupura">
+              <option value="Dera Ghazi Khan">
+              <option value="Okara">
+              <option value="Mirpur">
+              <option value="Muzaffarabad">
+            </datalist>
+          </div>
+
+          <div style="margin-bottom: 0.75rem;">
+            <label style="font-size: 0.85rem; cursor: pointer;">
+              <input type="checkbox" name="save_address" value="1" checked> Save this address to my profile
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 0.75rem;">
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem;">Delivery Zone & Schedule</h4>
+          
+          <div style="margin-bottom: 0.75rem;">
+            <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Select Delivery Zone:</label>
+            <select name="delivery_zone_id" id="delivery_zone_id" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;" onchange="updateDeliveryFee()">
+              <% if (typeof deliveryZones !== 'undefined' && deliveryZones.length > 0) { %>
+                <% deliveryZones.forEach((z, idx) => { %>
+                  <option value="<%= z.id %>" data-fee="<%= z.delivery_fee %>" data-free-min="<%= z.free_delivery_minimum || 0 %>" <%= idx === 0 ? 'selected' : '' %>>
+                    <%= z.name %> (<%= z.city %>) — Rs. <%= parseFloat(z.delivery_fee).toFixed(2) %> <%= z.free_delivery_minimum ? `(Free above Rs. ${parseFloat(z.free_delivery_minimum)})` : '' %> [<%= z.estimated_delivery_time %>]
+                  </option>
+                <% }) %>
+              <% } else { %>
+                <option value="" data-fee="<%= baseDeliveryFee %>">Standard Chakwal Zone — Rs. <%= baseDeliveryFee.toFixed(2) %></option>
+              <% } %>
+            </select>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Delivery Speed:</label>
+              <select name="delivery_option" id="delivery_option" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;" onchange="updateDeliveryFee()">
+                <option value="standard" selected>Standard Delivery</option>
+                <option value="express">Express Delivery (+ Rs. 100)</option>
+                <option value="store_pickup">Self Store Pickup (Free)</option>
+              </select>
+            </div>
+            <div>
+              <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Preferred Time Slot:</label>
+              <select name="delivery_time_slot" class="form-control" style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;">
+                <option value="anytime">Anytime Today (Standard)</option>
+                <option value="morning">Morning (09:00 AM – 01:00 PM)</option>
+                <option value="afternoon">Afternoon (01:00 PM – 05:00 PM)</option>
+                <option value="evening">Evening (05:00 PM – 09:00 PM)</option>
+              </select>
+            </div>
+          </div>
+
+          <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.25rem;">Delivery Instructions / Landmarks (Optional):</label>
+          <input type="text" name="delivery_notes" class="form-control" placeholder="e.g. Near Talagang Road Chowk, call before arriving" style="width: 100%; padding: 0.6rem; border: 1px solid #ccc; border-radius: 6px;">
+        </div>
+      </div>
+
+      <!-- Payment & Cost Breakdown -->
+      <div class="card" style="padding: 1.5rem;">
+        <h3 style="margin-top: 0; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+          2. Payment Method
+        </h3>
+
+        <!-- Risk or COD Limit Warning -->
+        <% if (isHighRisk) { %>
+          <div style="background: #fff3e0; border-left: 4px solid #e65100; padding: 0.65rem 0.85rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; color: #bf360c;">
+            ⚠️ <strong>Notice:</strong> Cash on Delivery is unavailable due to previous uncollected orders on your account. Please pay online.
+          </div>
+        <% } else if (codExceeded) { %>
+          <div style="background: #fff3e0; border-left: 4px solid #e65100; padding: 0.65rem 0.85rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; color: #bf360c;">
+            ⚠️ <strong>Notice:</strong> Your order total exceeds the platform Cash on Delivery limit of Rs. <%= codLimit.toLocaleString() %>. Please select an online payment method.
+          </div>
+        <% } %>
+
+        <!-- Payment Options -->
+        <div style="display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <!-- 1. Cash on Delivery -->
+          <div class="payment-method-card <%= (!codDisabledForUser) ? 'is-selected' : '' %> <%= codDisabledForUser ? 'is-disabled' : '' %>" id="card_cod" onclick="selectPaymentMethod('cod')">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" id="pay_cod" name="payment_method" value="cod" <%= (!codDisabledForUser) ? 'checked' : 'disabled' %> onchange="selectPaymentMethod('cod')">
+              <label for="pay_cod" style="font-weight: 700; cursor: <%= codDisabledForUser ? 'not-allowed' : 'pointer' %>; margin: 0;">
+                💵 Cash on Delivery (COD)
+              </label>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-left: 1.5rem; margin-top: 0.25rem;">
+              Pay cash to the seller or their courier at your doorstep. Limit: Rs. <%= codLimit.toLocaleString() %>.
+            </div>
+          </div>
+
+          <!-- 2. Debit / Credit Card -->
+          <div class="payment-method-card <%= codDisabledForUser ? 'is-selected' : '' %>" id="card_card" onclick="selectPaymentMethod('card')">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" id="pay_card" name="payment_method" value="card" <%= codDisabledForUser ? 'checked' : '' %> onchange="selectPaymentMethod('card')">
+              <label for="pay_card" style="font-weight: 700; cursor: pointer; margin: 0;">
+                💳 Debit / Credit Card (Visa / Mastercard)
+              </label>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-left: 1.5rem; margin-top: 0.25rem;">
+              Hosted external gateway with 3-D Secure OTP verification. Zero card data stored.
+            </div>
+          </div>
+
+          <!-- 3. Mobile Wallet (JazzCash / Easypaisa) -->
+          <div class="payment-method-card" id="card_wallet" onclick="selectPaymentMethod('wallet')">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" id="pay_wallet" name="payment_method" value="wallet" onchange="selectPaymentMethod('wallet')">
+              <label for="pay_wallet" style="font-weight: 700; cursor: pointer; margin: 0;">
+                📱 Mobile Wallet (JazzCash / Easypaisa)
+              </label>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-left: 1.5rem; margin-top: 0.25rem;">
+              Instant mobile PIN / sandbox checkout simulation.
+            </div>
+          </div>
+
+          <!-- 4. Bank Transfer / Raast QR -->
+          <div class="payment-method-card" id="card_bank_qr" onclick="selectPaymentMethod('bank_qr')">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" id="pay_bank_qr" name="payment_method" value="bank_qr" onchange="selectPaymentMethod('bank_qr')">
+              <label for="pay_bank_qr" style="font-weight: 700; cursor: pointer; margin: 0;">
+                🏛️ Raast QR / Bank Transfer
+              </label>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-left: 1.5rem; margin-top: 0.25rem;">
+              Instant settlement via State Bank of Pakistan Raast protocol.
+            </div>
+          </div>
+
+          <!-- 5. Store Wallet -->
+          <% const hasSufficientWallet = parseFloat(walletBalance) >= numericTotal; %>
+          <div class="payment-method-card <%= (!hasSufficientWallet) ? 'is-disabled' : '' %>" id="card_store_wallet" onclick="selectPaymentMethod('store_wallet')">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <input type="radio" id="pay_store_wallet" name="payment_method" value="store_wallet" <%= (!hasSufficientWallet) ? 'disabled' : '' %> onchange="selectPaymentMethod('store_wallet')">
+              <label for="pay_store_wallet" style="font-weight: 700; cursor: <%= hasSufficientWallet ? 'pointer' : 'not-allowed' %>; margin: 0;">
+                👛 My Store Wallet (Rs. <%= walletBalance %>)
+              </label>
+            </div>
+            <div style="font-size: 0.8rem; margin-left: 1.5rem; margin-top: 0.25rem; color: <%= hasSufficientWallet ? '#2e7d32' : 'var(--text-muted)' %>;">
+              <% if (hasSufficientWallet) { %>
+                ✓ Instant one-click checkout. Sufficient balance available.
+              <% } else { %>
+                Insufficient balance (Needs Rs. <%= (numericTotal - parseFloat(walletBalance)).toFixed(2) %> more). 
+                <a href="/customer/wallet" target="_blank" style="font-weight: 600; color: var(--primary);" onclick="event.stopPropagation();">Top up wallet &rarr;</a>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coupons & Loyalty Points (FR-56, FR-62, BR-19, BR-22) -->
+        <div style="background: #f6f4ec; border: 1px solid #e2e5d8; border-radius: 8px; padding: 0.85rem; margin-bottom: 1rem;">
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.9rem; color: var(--primary);">🎟️ Promo Code & Loyalty Points</h4>
+          
+          <!-- Coupon input -->
+          <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <input type="text" name="coupon_code" id="coupon_code" placeholder="Enter coupon (e.g. WELCOME10)" style="flex: 1; padding: 0.45rem 0.6rem; border: 1px solid #cbd2bc; border-radius: 6px; font-size: 0.85rem; text-transform: uppercase;">
+            <button type="button" id="apply_coupon_btn" class="btn btn-secondary" style="padding: 0.45rem 0.85rem; font-size: 0.85rem;" onclick="applyCoupon()">Apply</button>
+          </div>
+          <div id="coupon_msg" style="font-size: 0.8rem; margin-bottom: 0.6rem; display: none;"></div>
+
+          <!-- Loyalty points input -->
+          <% const userPoints = (typeof loyaltyBalance !== 'undefined') ? loyaltyBalance : 0; %>
+          <div style="border-top: 1px dashed #cbd2bc; padding-top: 0.5rem;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+              <span>Available Loyalty Points: <strong><%= userPoints %> pts</strong></span>
+              <span style="color: #16a34a;">1 pt = Re. 1 (Max 20% off)</span>
+            </div>
+            <% if (userPoints > 0) { %>
+              <div style="display: flex; gap: 0.5rem;">
+                <input type="number" name="loyalty_points" id="loyalty_points" min="0" max="<%= userPoints %>" placeholder="Points to redeem" style="flex: 1; padding: 0.45rem 0.6rem; border: 1px solid #cbd2bc; border-radius: 6px; font-size: 0.85rem;">
+                <button type="button" id="apply_loyalty_btn" class="btn btn-secondary" style="padding: 0.45rem 0.85rem; font-size: 0.85rem;" onclick="applyLoyalty()">Redeem</button>
+              </div>
+              <div id="loyalty_msg" style="font-size: 0.8rem; margin-top: 0.25rem; display: none;"></div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Order Items Preview with Pictures -->
+        <div style="margin-bottom: 1.25rem;">
+          <h4 style="margin: 0 0 0.5rem 0; font-size: 0.95rem; color: var(--text-main);">Items in Your Order (<%= cart.items.length %>)</h4>
+          <div style="max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem;">
+            <% cart.items.forEach(item => { %>
+              <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem; background: #ffffff; border: 1px solid var(--border); border-radius: 6px;">
+                <img src="<%= (item.image_url && item.image_url !== '/images/product-default.png') ? item.image_url : '/images/product-default.svg' %>" 
+                     onerror="this.onerror=null; this.src='/images/product-default.svg';" 
+                     alt="<%= item.product_name %>" 
+                     style="width: 40px; height: 40px; object-fit: contain; border-radius: 4px; border: 1px solid var(--border); background: #fff; padding: 2px;">
+                <div style="flex: 1; min-width: 0;">
+                  <div style="font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= item.product_name %></div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);"><%= item.quantity %> × Rs. <%= item.current_price %> (<%= item.shop_name %>)</div>
+                </div>
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary);">
+                  Rs. <%= item.item_subtotal.toFixed(2) %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+
+        <h4 style="margin: 1.25rem 0 0.5rem 0; font-size: 0.95rem;">Order Cost Summary</h4>
+
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; font-size: 0.9rem;">
+          <span>Items Subtotal:</span>
+          <span>Rs. <span id="summary_subtotal"><%= cart.subtotal.toFixed(2) %></span></span>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem; font-size: 0.9rem;">
+          <span id="delivery_label">Delivery Fee:</span>
+          <span>Rs. <span id="summary_delivery"><%= baseDeliveryFee.toFixed(2) %></span></span>
+        </div>
+
+        <div id="row_coupon_discount" style="display: none; justify-content: space-between; margin-bottom: 0.35rem; font-size: 0.9rem; color: #16a34a;">
+          <span>Coupon Discount:</span>
+          <span>- Rs. <span id="summary_coupon">0.00</span></span>
+        </div>
+
+        <div id="row_loyalty_discount" style="display: none; justify-content: space-between; margin-bottom: 0.35rem; font-size: 0.9rem; color: #16a34a;">
+          <span>Loyalty Points Discount:</span>
+          <span>- Rs. <span id="summary_loyalty">0.00</span></span>
+        </div>
+
+        <div style="border-top: 2px dashed var(--border); margin: 0.75rem 0; padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.2rem; font-weight: 700; color: var(--primary);">
+          <span>Total Payable:</span>
+          <span>Rs. <span id="summary_total"><%= grandTotal %></span></span>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-primary btn-block" style="padding: 0.85rem; font-size: 1.05rem; margin-top: 1rem; width: 100%;">
+          <%= (typeof t !== 'undefined' && t) ? t('place_order', 'Place Order') : 'Place Order' %>
+        </button>
+
+        <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center; margin-top: 0.75rem;">
+          🔒 256-bit HMAC-SHA256 signature verification & 30-min stock hold.
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+  let baseItemsSubtotal = <%= cart.subtotal %>;
+  let currentDeliveryFee = <%= baseDeliveryFee %>;
+  let currentCouponDiscount = 0.00;
+  let currentLoyaltyDiscount = 0.00;
+
+  function updateDeliveryFee() {
+    const zoneSelect = document.getElementById('delivery_zone_id');
+    const optionSelect = document.getElementById('delivery_option');
+    let fee = <%= baseDeliveryFee %>;
+    let freeMin = 0;
+
+    if (zoneSelect && zoneSelect.options[zoneSelect.selectedIndex]) {
+      const opt = zoneSelect.options[zoneSelect.selectedIndex];
+      fee = parseFloat(opt.getAttribute('data-fee') || <%= baseDeliveryFee %>);
+      freeMin = parseFloat(opt.getAttribute('data-free-min') || 0);
+    }
+
+    if (optionSelect) {
+      if (optionSelect.value === 'express') fee += 100.00;
+      else if (optionSelect.value === 'store_pickup') fee = 0.00;
+    }
+
+    if (freeMin > 0 && baseItemsSubtotal >= freeMin && optionSelect.value !== 'express') {
+      fee = 0.00;
+    }
+
+    currentDeliveryFee = fee;
+    document.getElementById('summary_delivery').innerText = fee.toFixed(2);
+    recalculateTotal();
+  }
+
+  function recalculateTotal() {
+    const total = Math.max(0, baseItemsSubtotal + currentDeliveryFee - currentCouponDiscount - currentLoyaltyDiscount);
+    document.getElementById('summary_total').innerText = total.toFixed(2);
+  }
+
+  async function applyCoupon() {
+    const code = document.getElementById('coupon_code').value.trim();
+    const msg = document.getElementById('coupon_msg');
+    if (!code) {
+      msg.style.display = 'block';
+      msg.style.color = '#d63f26';
+      msg.innerText = 'Please enter a coupon code.';
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/v1/coupons/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal: baseItemsSubtotal })
+      });
+      const data = await res.json();
+      msg.style.display = 'block';
+      if (data.success) {
+        msg.style.color = '#16a34a';
+        msg.innerText = `✓ ${data.message}: Rs. ${data.discount.toFixed(2)} off!`;
+        currentCouponDiscount = data.discount;
+        document.getElementById('row_coupon_discount').style.display = 'flex';
+        document.getElementById('summary_coupon').innerText = data.discount.toFixed(2);
+      } else {
+        msg.style.color = '#d63f26';
+        msg.innerText = `⚠️ ${data.error || 'Failed to apply coupon.'}`;
+        currentCouponDiscount = 0.00;
+        document.getElementById('row_coupon_discount').style.display = 'none';
+      }
+      recalculateTotal();
+    } catch (err) {
+      msg.style.display = 'block';
+      msg.style.color = '#d63f26';
+      msg.innerText = 'Network error verifying coupon.';
+    }
+  }
+
+  async function applyLoyalty() {
+    const input = document.getElementById('loyalty_points');
+    const msg = document.getElementById('loyalty_msg');
+    const pts = parseInt(input.value || 0, 10);
+    if (isNaN(pts) || pts <= 0) {
+      msg.style.display = 'block';
+      msg.style.color = '#d63f26';
+      msg.innerText = 'Enter points to redeem.';
+      return;
+    }
+
+    try {
+      const subAfterCoupon = Math.max(0, baseItemsSubtotal - currentCouponDiscount);
+      const res = await fetch('/api/v1/loyalty/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestedPoints: pts, subtotal: subAfterCoupon })
+      });
+      const data = await res.json();
+      msg.style.display = 'block';
+      if (data.success) {
+        msg.style.color = '#16a34a';
+        msg.innerText = `✓ Redeemed ${data.pointsRedeemed} points for Rs. ${data.discount.toFixed(2)} off!`;
+        currentLoyaltyDiscount = data.discount;
+        document.getElementById('row_loyalty_discount').style.display = 'flex';
+        document.getElementById('summary_loyalty').innerText = data.discount.toFixed(2);
+      } else {
+        msg.style.color = '#d63f26';
+        msg.innerText = `⚠️ ${data.error || 'Cannot redeem points.'}`;
+        currentLoyaltyDiscount = 0.00;
+        document.getElementById('row_loyalty_discount').style.display = 'none';
+      }
+      recalculateTotal();
+    } catch (err) {
+      msg.style.display = 'block';
+      msg.style.color = '#d63f26';
+      msg.innerText = 'Network error calculating points.';
+    }
+  }
+
+  function toggleAddressMode(mode) {
+    const fields = document.getElementById('new_address_fields');
+    const selector = document.getElementById('saved_address_selector');
+    if (fields) {
+      fields.style.display = (mode === 'new') ? 'block' : 'none';
+      if (selector) selector.style.display = (mode === 'saved') ? 'block' : 'none';
+      const inputs = fields.querySelectorAll('input[type="text"], input[type="tel"], textarea');
+      inputs.forEach(input => {
+        if (mode === 'new' && input.name !== 'delivery_notes') {
+          input.setAttribute('required', 'required');
+        } else {
+          input.removeAttribute('required');
+        }
+      });
+    }
+  }
+
+  function selectPaymentMethod(method) {
+    const radio = document.getElementById('pay_' + method);
+    if (!radio || radio.disabled) return;
+    radio.checked = true;
+
+    document.querySelectorAll('.payment-method-card').forEach(c => c.classList.remove('is-selected'));
+    const card = document.getElementById('card_' + method);
+    if (card) {
+      card.classList.add('is-selected');
+    }
+    updatePayButton(method);
+  }
+
+  function updatePayButton(method) {
+    const btn = document.getElementById('submit-btn');
+    if (!btn) return;
+    btn.innerText = '<%= (typeof t !== "undefined" && t) ? t("place_order", "Place Order") : "Place Order" %>';
+  }
+
+  function matchDeliveryZone(city) {
+    if (!city) return;
+    city = city.toLowerCase().trim();
+    const zoneSelect = document.getElementById('delivery_zone_id');
+    if (!zoneSelect) return;
+    
+    let matchedIndex = -1;
+    for (let i = 0; i < zoneSelect.options.length; i++) {
+      const optText = zoneSelect.options[i].text.toLowerCase();
+      if (optText.includes(city)) {
+        matchedIndex = i;
+        break;
+      }
+    }
+    
+    if (matchedIndex === -1) {
+      if (city.includes('islamabad') || city.includes('rawalpindi') || city.includes('pindi')) {
+        matchedIndex = Array.from(zoneSelect.options).findIndex(o => o.text.toLowerCase().includes('islamabad'));
+      } else if (city.includes('lahore')) {
+        matchedIndex = Array.from(zoneSelect.options).findIndex(o => o.text.toLowerCase().includes('lahore'));
+      } else if (city.includes('karachi')) {
+        matchedIndex = Array.from(zoneSelect.options).findIndex(o => o.text.toLowerCase().includes('karachi'));
+      } else if (city.includes('peshawar') || city.includes('kpk')) {
+        matchedIndex = Array.from(zoneSelect.options).findIndex(o => o.text.toLowerCase().includes('peshawar'));
+      } else if (city.includes('quetta')) {
+        matchedIndex = Array.from(zoneSelect.options).findIndex(o => o.text.toLowerCase().includes('quetta'));
+      } else if (city.includes('faisalabad') || city.includes('gujranwala') || city.includes('sialkot')) {
+        matchedIndex = Array.from(zoneSelect.options).findIndex(o => o.text.toLowerCase().includes('faisalabad'));
+      } else {
+        matchedIndex = Array.from(zoneSelect.options).findIndex(o => o.text.toLowerCase().includes('nationwide'));
+      }
+    }
+    
+    if (matchedIndex !== -1) {
+      zoneSelect.selectedIndex = matchedIndex;
+      updateDeliveryFee();
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const checkoutForm = document.getElementById('checkout-form');
+    if (checkoutForm) {
+      checkoutForm.addEventListener('submit', function(e) {
+        const addrOption = document.querySelector('input[name="address_option"]:checked');
+        const isNew = !addrOption || addrOption.value === 'new';
+        if (isNew) {
+          const addr = document.getElementById('shipping_address');
+          const city = document.getElementById('shipping_city');
+          const name = document.querySelector('input[name="recipient_name"]');
+          const phone = document.querySelector('input[name="recipient_phone"]');
+
+          if (!name || !name.value.trim()) {
+            e.preventDefault();
+            alert('Please enter the recipient full name.');
+            if (name) name.focus();
+            return false;
+          }
+          if (!phone || !phone.value.trim()) {
+            e.preventDefault();
+            alert('Please enter a valid recipient phone number (03**-*******).');
+            if (phone) phone.focus();
+            return false;
+          }
+          if (!addr || !addr.value.trim() || addr.value.trim().length < 8) {
+            e.preventDefault();
+            alert('Please write your whole delivery address (House/Flat #, Street #, Mohallah / Sector) so the seller can deliver your package.');
+            if (addr) addr.focus();
+            return false;
+          }
+          if (!city || !city.value.trim()) {
+            e.preventDefault();
+            alert('Please enter your delivery city or district in Pakistan.');
+            if (city) city.focus();
+            return false;
+          }
+        }
+      });
+    }
+
+    const savedSelect = document.querySelector('select[name="saved_address_id"]');
+    if (savedSelect) {
+      function syncSavedCity() {
+        if (savedSelect.selectedIndex < 0) return;
+        const optText = savedSelect.options[savedSelect.selectedIndex].text;
+        const parts = optText.split('—');
+        if (parts[1]) {
+          const commaParts = parts[1].split(',');
+          if (commaParts[1]) {
+            const cityPart = commaParts[1].split('(')[0].trim();
+            matchDeliveryZone(cityPart);
+          }
+        }
+      }
+      savedSelect.addEventListener('change', syncSavedCity);
+      syncSavedCity();
+    }
+
+    // Bind full-card click listeners for payment methods
+    document.querySelectorAll('.payment-method-card').forEach(card => {
+      card.addEventListener('click', function(e) {
+        if (this.classList.contains('is-disabled')) return;
+        const radio = this.querySelector('input[type="radio"]');
+        if (radio && !radio.disabled) {
+          radio.checked = true;
+          const method = radio.value;
+          document.querySelectorAll('.payment-method-card').forEach(c => c.classList.remove('is-selected'));
+          this.classList.add('is-selected');
+          updatePayButton(method);
+        }
+      });
+    });
+
+    // Also listen to radio change directly
+    document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+      radio.addEventListener('change', function() {
+        if (this.checked) {
+          selectPaymentMethod(this.value);
+        }
+      });
+    });
+
+    // Ensure the currently checked payment method is highlighted
+    const checkedRadio = document.querySelector('input[name="payment_method"]:checked');
+    if (checkedRadio) {
+      selectPaymentMethod(checkedRadio.value);
+    }
+  });
+</script>
+
+<%- include('../layouts/footer') %>

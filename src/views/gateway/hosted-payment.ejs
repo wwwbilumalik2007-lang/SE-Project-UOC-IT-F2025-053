@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hosted Payment Gateway — PCI DSS Secure Sandbox</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body { background: #f1f4ec; }
+    .gateway-container { max-width: 540px; margin: 2.5rem auto; padding: 0 1rem; }
+    .gateway-card { background: #fff; border-radius: 12px; box-shadow: 0 8px 30px rgba(45,60,25,0.08); overflow: hidden; border: 1px solid #d6dec9; }
+    .gateway-header { background: #46543c; color: #fff; padding: 1.5rem; text-align: center; }
+    .gateway-body { padding: 1.75rem; }
+    .pci-badge { display: inline-flex; align-items: center; gap: 0.35rem; background: rgba(255,255,255,0.15); padding: 0.25rem 0.6rem; border-radius: 20px; font-size: 0.75rem; margin-top: 0.5rem; }
+    .method-tab { cursor: pointer; padding: 0.65rem; border: 1px solid var(--border); border-radius: 6px; text-align: center; font-weight: 600; font-size: 0.85rem; flex: 1; }
+    .method-tab.active { background: var(--primary-light); border-color: var(--primary); color: var(--primary-dark); }
+  </style>
+</head>
+<body>
+
+<div class="gateway-container">
+  <div class="gateway-card">
+    <div class="gateway-header">
+      <div style="font-size: 1.4rem; font-weight: 700;">🔒 Secure Hosted Gateway</div>
+      <div style="font-size: 0.85rem; opacity: 0.85; margin-top: 0.25rem;">Authorized Payment Partner for Shopping Wopping Online Superstore</div>
+      <div class="pci-badge">🛡️ PCI DSS Level 1 Certified • Zero Card Storage</div>
+    </div>
+
+    <div class="gateway-body">
+      <!-- Order Summary Banner -->
+      <div style="background: #f6f4ec; border: 1px dashed #cbd2bc; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">ORDER REFERENCE</div>
+          <div style="font-weight: 700; font-size: 1.05rem;"><%= order.order_number %></div>
+          <div style="font-size: 0.8rem; color: var(--text-muted);"><%= order.shop_name %></div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 0.8rem; color: var(--text-muted);">AMOUNT DUE</div>
+          <div style="font-size: 1.4rem; font-weight: 800; color: var(--primary);">Rs. <%= amount %></div>
+        </div>
+      </div>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="alert alert-danger"><%= error %></div>
+      <% } %>
+
+      <!-- Payment Method Selection -->
+      <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+        <div class="method-tab <%= method === 'card' ? 'active' : '' %>" onclick="switchMethod('card')">
+          💳 Card
+        </div>
+        <div class="method-tab <%= method === 'wallet' ? 'active' : '' %>" onclick="switchMethod('wallet')">
+          📱 Mobile Wallet
+        </div>
+        <div class="method-tab <%= method === 'bank_qr' ? 'active' : '' %>" onclick="switchMethod('bank_qr')">
+          🏛️ Raast QR
+        </div>
+      </div>
+
+      <form action="/gateway/process" method="POST" id="gatewayForm">
+        <input type="hidden" name="order_id" value="<%= order.id %>">
+        <input type="hidden" name="amount" value="<%= amount %>">
+        <input type="hidden" name="method" id="selectedMethod" value="<%= method %>">
+        <input type="hidden" name="idempotency_key" value="<%= idempotency_key %>">
+
+        <!-- CARD PANEL -->
+        <div id="cardPanel" style="<%= method === 'card' ? 'display:block;' : 'display:none;' %>">
+          <% if (savedMethods && savedMethods.length > 0) { %>
+            <div style="margin-bottom: 1rem; padding: 0.75rem; background: #fafafa; border-radius: 6px; border: 1px solid var(--border);">
+              <label style="font-size: 0.85rem; font-weight: 600; display:block; margin-bottom: 0.35rem;">Use Saved Token:</label>
+              <% savedMethods.forEach((sm, i) => { %>
+                <div style="font-size: 0.85rem; margin-bottom: 0.25rem;">
+                  <input type="radio" name="saved_token" id="st_<%= sm.id %>" value="<%= sm.gateway_token %>" <%= i === 0 ? 'checked' : '' %>>
+                  <label for="st_<%= sm.id %>"><%= sm.display_label %> (<%= sm.expiry_info %>)</label>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+
+          <div class="form-group">
+            <label for="card_holder">Cardholder Name</label>
+            <input type="text" id="card_holder" name="card_holder" class="form-control" value="Ali Khan" placeholder="Name on card">
+          </div>
+
+          <div class="form-group">
+            <label for="card_number">Card Number (Visa / Mastercard)</label>
+            <input type="text" id="card_number" name="card_number" class="form-control" value="4242 4242 4242 4242" placeholder="4242 •••• •••• 4242">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+            <div class="form-group">
+              <label for="card_exp">Expiry Date</label>
+              <input type="text" id="card_exp" name="card_exp" class="form-control" value="12/28" placeholder="MM/YY">
+            </div>
+            <div class="form-group">
+              <label for="card_cvv">CVV / CVC</label>
+              <div class="password-input-wrapper">
+                <input type="password" id="card_cvv" name="card_cvv" maxlength="4" class="form-control" value="123" placeholder="•••">
+                <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('card_cvv', this)" title="Show CVV" aria-label="Show CVV">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin: 0.75rem 0;">
+            <input type="checkbox" id="save_card" name="save_card" value="1" checked>
+            <label for="save_card" style="font-size: 0.85rem; cursor: pointer;">Save card securely for future purchases (Tokenized)</label>
+          </div>
+        </div>
+
+        <!-- WALLET PANEL -->
+        <div id="walletPanel" style="<%= method === 'wallet' ? 'display:block;' : 'display:none;' %>">
+          <div style="padding: 0.75rem; background: var(--bg-body); border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem;">
+            Support for <strong>JazzCash</strong> &amp; <strong>Easypaisa</strong>. An authorization prompt or OTP will be simulated.
+          </div>
+
+          <div class="form-group">
+            <label for="wallet_number">Mobile Account Number</label>
+            <input type="tel" id="wallet_number" name="wallet_number" class="form-control" value="" placeholder="03**-*******">
+          </div>
+          <div class="form-group">
+            <label for="wallet_provider">Wallet Provider</label>
+            <select id="wallet_provider" name="wallet_provider" class="form-control">
+              <option value="jazzcash">JazzCash Mobile Account</option>
+              <option value="easypaisa">Easypaisa Mobile Account</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- RAAST QR PANEL -->
+        <div id="bankQrPanel" style="<%= method === 'bank_qr' ? 'display:block;' : 'display:none;' %>">
+          <div style="text-align: center; padding: 1rem; background: #fdfdfd; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 1rem;">
+            <div style="font-size: 0.85rem; font-weight: 700; color: #27ae60; margin-bottom: 0.5rem;">RAAST INSTANT PAYMENT QR</div>
+            <!-- Dynamic simulated QR Code -->
+            <div style="width: 140px; height: 140px; margin: 0 auto; background: #eee; display: flex; align-items: center; justify-content: center; border: 2px dashed #999; border-radius: 8px;">
+              <div style="font-size: 2.5rem;">📱</div>
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+              Raast ID: <code>shopping-wopping@raast.pk</code><br>
+              Scan with any banking app in Pakistan (HBL, Meezan, UBL, Alfalah)
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+          <button type="submit" name="action" value="cancel" class="btn btn-secondary" style="flex: 1;" onclick="return confirm('Cancel payment and return to marketplace?');">
+            Cancel
+          </button>
+          <button type="submit" name="action" value="pay" class="btn btn-primary" style="flex: 2; padding: 0.85rem; font-size: 1.05rem;">
+            Pay Rs. <%= amount %>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  function switchMethod(m) {
+    document.getElementById('selectedMethod').value = m;
+    document.querySelectorAll('.method-tab').forEach(t => t.classList.remove('active'));
+    
+    document.getElementById('cardPanel').style.display = (m === 'card') ? 'block' : 'none';
+    document.getElementById('walletPanel').style.display = (m === 'wallet') ? 'block' : 'none';
+    document.getElementById('bankQrPanel').style.display = (m === 'bank_qr') ? 'block' : 'none';
+
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>

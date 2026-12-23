@@ -1,0 +1,110 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 900px; margin: 1.5rem auto;">
+  <h1 style="font-size: 1.6rem; margin-bottom: 1.25rem;">Shopping Cart</h1>
+
+  <% if (cart.items.length === 0) { %>
+    <div class="card" style="text-align: center; padding: 3rem 1rem;">
+      <div style="font-size: 3rem; margin-bottom: 1rem;">🛒</div>
+      <h2>Your cart is empty</h2>
+      <p style="color: var(--text-muted); margin: 0.5rem 0 1.5rem 0;">Browse our marketplace catalog to find local Chakwal favorites.</p>
+      <a href="/catalog" class="btn btn-primary">Start Shopping</a>
+    </div>
+  <% } else { %>
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; align-items: flex-start;">
+      <!-- Cart Items Table -->
+      <div class="card" style="padding: 1rem;">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Total</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% cart.items.forEach(item => { %>
+                <tr>
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                      <a href="/products/<%= item.product_id %>">
+                        <img src="<%= (item.image_url && item.image_url !== '/images/product-default.png') ? item.image_url : '/images/product-default.svg' %>" 
+                             onerror="this.onerror=null; this.src='/images/product-default.svg';" 
+                             alt="<%= item.product_name %>" 
+                             style="width: 48px; height: 48px; object-fit: contain; border-radius: 6px; border: 1px solid var(--border); background: #ffffff; padding: 2px;">
+                      </a>
+                      <div>
+                        <strong><a href="/products/<%= item.product_id %>" style="color: var(--text-main); text-decoration: none;"><%= item.product_name %></a></strong>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);"><%= item.shop_name %></div>
+                        <% if (item.stock_qty < item.quantity) { %>
+                          <div style="color: var(--danger); font-size: 0.75rem; font-weight: 700;">
+                            ⚠️ Only <%= item.stock_qty %> available in stock!
+                          </div>
+                        <% } %>
+                      </div>
+                    </div>
+                  </td>
+                  <td style="color: #d92d20; font-weight: 700;">Rs. <%= item.current_price %></td>
+                  <td>
+                    <form action="/cart/update" method="POST" style="display:flex; align-items:center; gap:0.25rem;">
+                      <input type="hidden" name="itemId" value="<%= item.id %>">
+                      <input type="number" name="quantity" value="<%= item.quantity %>" min="1" max="<%= item.stock_qty %>" class="form-control" style="width:65px; padding:0.3rem;" onchange="this.form.submit()">
+                    </form>
+                  </td>
+                  <td style="font-weight: 700;">Rs. <%= item.item_subtotal.toFixed(2) %></td>
+                  <td>
+                    <form action="/cart/remove/<%= item.id %>" method="POST">
+                      <button type="submit" class="btn btn-danger btn-sm" style="padding: 0.2rem 0.5rem;" title="Remove">✕</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top: 1rem; display: flex; justify-content: space-between;">
+          <a href="/catalog" class="btn btn-secondary btn-sm">← Continue Shopping</a>
+        </div>
+      </div>
+
+      <!-- Order Summary Card -->
+      <div class="card" style="padding: 1.25rem;">
+        <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Order Summary</h3>
+        
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem;">
+          <span>Items Subtotal:</span>
+          <strong>Rs. <%= cart.subtotal.toFixed(2) %></strong>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.95rem;">
+          <span>Estimated Delivery Fee:</span>
+          <span>Rs. <%= baseDeliveryFee.toFixed(2) %></span>
+        </div>
+
+        <div style="border-top: 2px dashed var(--border); margin: 0.75rem 0; padding-top: 0.75rem; display: flex; justify-content: space-between; font-size: 1.15rem; font-weight: 700; color: var(--primary);">
+          <span>Grand Total:</span>
+          <span>Rs. <%= grandTotal %></span>
+        </div>
+
+        <div style="margin: 1rem 0; padding: 0.75rem; background: var(--bg-body); border-radius: var(--radius); font-size: 0.8rem; color: var(--text-muted);">
+          💵 <strong>Cash on Delivery (COD)</strong><br>
+          Pay in cash directly to the seller upon doorstep delivery.
+        </div>
+
+        <% if (cart.hasOutOfStock) { %>
+          <button class="btn btn-secondary btn-block" disabled>Adjust Stock Quantities</button>
+        <% } else { %>
+          <a href="/checkout" class="btn btn-primary btn-block" style="padding: 0.75rem; font-size: 1rem;">
+            Proceed to Checkout →
+          </a>
+        <% } %>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../layouts/footer') %>

@@ -1,0 +1,125 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 900px; margin: 1.5rem auto;">
+  <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+    <div>
+      <a href="/seller/orders">← Back to Store Orders</a>
+      <h1 style="font-size: 1.6rem; margin-top: 0.25rem;">Fulfill Order #<%= order.order_number %></h1>
+    </div>
+
+    <div>
+      <span class="badge badge-<%= order.status %>" style="font-size: 0.9rem; padding: 0.4rem 0.8rem;">
+        <%= order.status.replace('_', ' ').toUpperCase() %>
+      </span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; align-items: flex-start;">
+    <!-- Items to pack -->
+    <div class="card" style="padding: 1.25rem;">
+      <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
+        Items to Pack & Dispatch
+      </h3>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unit Price</th>
+              <th>Quantity</th>
+              <th>Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% order.items.forEach(item => { %>
+              <tr>
+                <td><strong><%= item.product_name %></strong></td>
+                <td>Rs. <%= parseFloat(item.unit_price).toFixed(2) %></td>
+                <td style="font-weight: 700; color: var(--primary);"><%= item.quantity %></td>
+                <td>Rs. <%= parseFloat(item.subtotal).toFixed(2) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 1rem; text-align: right; font-size: 1.1rem; font-weight: 700;">
+        Items Total: Rs. <%= parseFloat(order.item_total).toFixed(2) %>
+      </div>
+    </div>
+
+    <!-- Fulfillment Actions (FR-14, FR-15, FR-25) -->
+    <div style="display: flex; flex-direction: column; gap: 1rem;">
+      <div class="card" style="padding: 1.25rem;">
+        <h4 style="margin-bottom: 0.75rem;">Customer Delivery Info</h4>
+        <p style="font-size: 0.85rem; line-height: 1.5;">
+          <strong><%= order.recipient_name %></strong><br>
+          📞 <%= order.recipient_phone %><br>
+          📍 <%= order.shipping_address %>, <%= order.shipping_city %>
+          <% if (order.delivery_notes) { %><br><em>Note: <%= order.delivery_notes %></em><% } %>
+          <br>🕒 Preferred delivery time: <strong><%= order.delivery_time_slot || 'Any time' %></strong>
+          <% if (order.zone_eta) { %><br>🚚 Zone estimate: <%= order.zone_name %> (<%= order.zone_eta %>)<% } %>
+        </p>
+
+        <h4 style="margin: 1rem 0 0.5rem 0;">Payment: <%= order.payment_method === 'cod' ? 'Cash on Delivery' : 'Online / Wallet' %></h4>
+        <p style="font-size: 0.85rem;">
+          <% if (order.payment_method === 'cod') { %>
+            Cash you must collect from the buyer:
+          <% } else { %>
+            Paid through the marketplace (do not collect cash):
+          <% } %>
+          <strong>Rs. <%= parseFloat(order.total_amount).toFixed(2) %></strong>
+        </p>
+      </div>
+
+      <!-- Action Stepper Buttons -->
+      <div class="card" style="padding: 1.25rem;">
+        <h4 style="margin-bottom: 0.75rem;">Fulfillment Actions</h4>
+
+        <% if (order.status === 'placed') { %>
+          <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+            <form action="/seller/orders/<%= order.id %>/confirm" method="POST">
+              <button type="submit" class="btn btn-primary btn-block">✓ Confirm Order</button>
+            </form>
+
+            <form action="/seller/orders/<%= order.id %>/reject" method="POST" onsubmit="return confirm('Reject order? Stock will be restored.');">
+              <input type="text" name="reason" class="form-control" placeholder="Rejection reason..." style="margin-bottom: 0.5rem;" required>
+              <button type="submit" class="btn btn-danger btn-block btn-sm">✕ Reject Order</button>
+            </form>
+          </div>
+        <% } else if (order.status === 'confirmed') { %>
+          <form action="/seller/orders/<%= order.id %>/pack" method="POST">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+              Click below once the items are packed.
+            </p>
+            <button type="submit" class="btn btn-success btn-block" style="padding: 0.75rem;">📦 Mark Packed</button>
+          </form>
+        <% } else if (order.status === 'packed') { %>
+          <form action="/seller/orders/<%= order.id %>/ship" method="POST">
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+              Delivery is your responsibility. Send the parcel yourself or through any courier, then mark it shipped.
+            </p>
+            <button type="submit" class="btn btn-primary btn-block">🚚 Mark Shipped</button>
+          </form>
+        <% } else if (order.status === 'in_transit') { %>
+          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <form action="/seller/orders/<%= order.id %>/deliver" method="POST" onsubmit="return confirm('Confirm the buyer has received this order<%= order.payment_method === 'cod' ? ' and the cash has been collected' : '' %>?');">
+              <button type="submit" class="btn btn-success btn-block">✓ Mark Delivered<%= order.payment_method === 'cod' ? ' & Cash Collected' : '' %></button>
+            </form>
+            <form action="/seller/orders/<%= order.id %>/delivery-failed" method="POST" onsubmit="return confirm('Record failed delivery? Stock will be restored.');">
+              <input type="text" name="reason" class="form-control" placeholder="Why did delivery fail?" maxlength="200" style="margin-bottom: 0.5rem;" required>
+              <button type="submit" class="btn btn-danger btn-block btn-sm">✕ Delivery Failed</button>
+            </form>
+          </div>
+        <% } else { %>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">
+            No actions required in state: <%= order.status %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

@@ -1,0 +1,65 @@
+<%- include('../layouts/header') %>
+
+<div style="margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="font-size: 1.6rem;">User Accounts & Access Control</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">
+        Block or unblock customer, seller and admin accounts. Blocked users cannot log in.
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem;">
+      <a href="/admin/users" class="btn btn-sm <%= !roleFilter ? 'btn-primary' : 'btn-secondary' %>">All Roles</a>
+      <a href="/admin/users?role=customer" class="btn btn-sm <%= roleFilter === 'customer' ? 'btn-primary' : 'btn-secondary' %>">Customers</a>
+      <a href="/admin/users?role=seller" class="btn btn-sm <%= roleFilter === 'seller' ? 'btn-primary' : 'btn-secondary' %>">Sellers</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>User ID</th>
+          <th>Name</th>
+          <th>Email & Phone</th>
+          <th>Role</th>
+          <th>Account Status</th>
+          <th>Registered Date</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% users.forEach(u => { %>
+          <tr>
+            <td>#<%= u.id %></td>
+            <td><strong><%= u.name %></strong></td>
+            <td><%= u.email %><br><small><%= u.phone %></small></td>
+            <td><span class="role-pill"><%= u.role %></span></td>
+            <td>
+              <span class="badge badge-<%= u.status === 'active' ? 'in-stock' : 'low-stock' %>">
+                <%= u.status.toUpperCase() %>
+              </span>
+            </td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);"><%= new Date(u.created_at).toLocaleDateString() %></td>
+            <td>
+              <% if (u.id !== currentUser.id) { %>
+                <form action="/admin/users/toggle-status" method="POST">
+                  <input type="hidden" name="userId" value="<%= u.id %>">
+                  <input type="hidden" name="newStatus" value="<%= u.status === 'active' ? 'blocked' : 'active' %>">
+                  <button type="submit" class="btn btn-sm <%= u.status === 'active' ? 'btn-danger' : 'btn-success' %>">
+                    <%= u.status === 'active' ? 'Block Account' : 'Unblock Account' %>
+                  </button>
+                </form>
+              <% } else { %>
+                <small style="color: var(--text-muted);">Current Admin</small>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('../layouts/footer') %>

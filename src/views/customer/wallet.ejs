@@ -1,0 +1,156 @@
+<%- include('../layouts/header') %>
+
+<div style="max-width: 1000px; margin: 1.5rem auto; padding: 0 1rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h1 style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
+        <span>👛</span> My Store Wallet
+      </h1>
+      <p style="margin: 0.25rem 0 0 0; color: var(--text-muted); font-size: 0.95rem;">
+        Instant checkout, zero transaction fees, and instant refunds
+      </p>
+    </div>
+    <a href="/catalog" class="btn btn-secondary btn-sm">Back to Shopping</a>
+  </div>
+
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div style="background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-weight: 500;">
+      ✓ <%= success %>
+    </div>
+  <% } %>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-weight: 500;">
+      ⚠️ <%= error %>
+    </div>
+  <% } %>
+
+  <!-- Top Grid: Balance & Top-up -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    <!-- Wallet Balance Card -->
+    <div class="card" style="background: linear-gradient(135deg, #5b6b4f 0%, #2d3b17 100%); color: #fff; padding: 1.75rem; border-radius: 12px; box-shadow: 0 4px 14px rgba(45, 60, 25, 0.18);">
+      <div style="font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85; margin-bottom: 0.5rem;">
+        Available Balance
+      </div>
+      <div style="font-size: 2.5rem; font-weight: 800; margin-bottom: 1rem; letter-spacing: -0.5px;">
+        Rs. <%= balance %>
+      </div>
+      <div style="display: flex; gap: 0.5rem; font-size: 0.85rem; opacity: 0.9;">
+        <span>🛡️ Protected by Shopping Wopping Escrow</span>
+        <span>•</span>
+        <span>Non-negative Guarantee</span>
+      </div>
+      <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.2); margin: 1.25rem 0;" />
+      <div style="font-size: 0.85rem; line-height: 1.4; opacity: 0.9;">
+        Funds in your store wallet can be used immediately at checkout for any vendor on the platform, and order refunds are credited here instantly.
+      </div>
+    </div>
+
+    <!-- Top-up Form Card -->
+    <div class="card" style="padding: 1.75rem; border-radius: 12px;">
+      <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.2rem;">Add Funds to Wallet</h3>
+      <form action="/customer/wallet/topup" method="POST">
+        <label for="topup-amount" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; display: block;">
+          Select or Enter Amount (PKR):
+        </label>
+        
+        <!-- Preset quick buttons -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1rem;">
+          <button type="button" class="btn btn-secondary btn-sm quick-amt" data-val="500">Rs. 500</button>
+          <button type="button" class="btn btn-secondary btn-sm quick-amt" data-val="1000">Rs. 1,000</button>
+          <button type="button" class="btn btn-secondary btn-sm quick-amt" data-val="2500">Rs. 2,500</button>
+          <button type="button" class="btn btn-secondary btn-sm quick-amt" data-val="5000">Rs. 5,000</button>
+        </div>
+
+        <div style="margin-bottom: 1.25rem;">
+          <input 
+            type="number" 
+            id="topup-amount" 
+            name="amount" 
+            min="50" 
+            max="100000" 
+            step="10" 
+            required 
+            placeholder="e.g. 1500" 
+            style="width: 100%; padding: 0.75rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1.1rem; font-weight: 600;" 
+          />
+          <small style="color: var(--text-muted); display: block; margin-top: 0.35rem;">Minimum top-up: Rs. 50</small>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-weight: 600;">
+          💳 Top Up Now (Instant Sandbox)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Transaction Statement -->
+  <div class="card" style="padding: 1.5rem; border-radius: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h2 style="font-size: 1.3rem; margin: 0;">Transaction Statement</h2>
+      <span style="font-size: 0.85rem; color: var(--text-muted);"><%= transactions.length %> recent entries</span>
+    </div>
+
+    <% if (transactions.length === 0) { %>
+      <div style="text-align: center; padding: 2rem; color: var(--text-muted);">
+        <p>No wallet transactions found. Top up your wallet to get started with instant checkout!</p>
+      </div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr style="border-bottom: 2px solid #eee; text-align: left; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted);">
+              <th style="padding: 0.75rem 0.5rem;">Date & Time</th>
+              <th style="padding: 0.75rem 0.5rem;">Type</th>
+              <th style="padding: 0.75rem 0.5rem;">Description</th>
+              <th style="padding: 0.75rem 0.5rem;">Amount</th>
+              <th style="padding: 0.75rem 0.5rem;">Balance After</th>
+              <th style="padding: 0.75rem 0.5rem;">Reference</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% transactions.forEach(tx => { 
+              const isCredit = tx.type === 'top_up' || tx.type === 'refund';
+            %>
+              <tr style="border-bottom: 1px solid #f0f0f0;">
+                <td style="padding: 0.75rem 0.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                  <%= new Date(tx.created_at).toLocaleString() %>
+                </td>
+                <td style="padding: 0.75rem 0.5rem;">
+                  <span class="badge" style="
+                    background: <%= isCredit ? '#e8f5e9' : '#fff3e0' %>;
+                    color: <%= isCredit ? '#2e7d32' : '#e65100' %>;
+                    font-size: 0.75rem; text-transform: uppercase;">
+                    <%= tx.type.replace('_', ' ') %>
+                  </span>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; font-weight: 500;">
+                  <%= tx.description || 'Wallet transaction' %>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; font-weight: 700; color: <%= isCredit ? '#2e7d32' : '#c62828' %>;">
+                  <%= isCredit ? '+' : '-' %>Rs. <%= parseFloat(tx.amount).toFixed(2) %>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; font-weight: 600;">
+                  Rs. <%= parseFloat(tx.balance_after).toFixed(2) %>
+                </td>
+                <td style="padding: 0.75rem 0.5rem; font-size: 0.8rem; color: var(--text-muted); font-family: monospace;">
+                  <%= tx.reference_id || '—' %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.quick-amt').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('topup-amount').value = btn.getAttribute('data-val');
+  });
+});
+</script>
+
+<%- include('../layouts/footer') %>

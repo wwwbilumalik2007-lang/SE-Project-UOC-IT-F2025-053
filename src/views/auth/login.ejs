@@ -1,0 +1,93 @@
+<%- include('../layouts/header') %>
+<% var rm = (typeof roleMeta !== 'undefined' && roleMeta) ? roleMeta : null; %>
+<%- include('_auth-ui') %>
+
+<div class="auth-shell auth-solo" data-rk="<%= rm ? rm.key : '' %>" style="--af-a:<%= rm ? rm.accent[0] : '#e64a0a' %>; --af-b:<%= rm ? rm.accent[1] : '#ff9a3c' %>;">
+  <div class="auth-panel">
+  <div class="card">
+    <% if (rm) { %>
+    <div class="af-rolebar">
+      <span class="af-chip"><%- afIcon(rm.ic, 16) %> <%= rm.label %></span>
+      <a class="af-change" href="<%= typeof changeRoleUrl !== 'undefined' ? changeRoleUrl : '/auth/choose?mode=login' %>">Change role</a>
+    </div>
+    <% if (rm.canRegister) { %>
+    <div class="af-tabs pre" data-active="login">
+      <span class="af-ind"></span>
+      <a class="on" href="/auth/login?role=<%= rm.key %>"><%- afIcon('key', 16) %> Sign in</a>
+      <a href="/auth/register?role=<%= rm.key %>"><%- afIcon('sparkles', 16) %> Create account</a>
+    </div>
+    <% } else { %>
+    <div class="af-tabs single" data-active="login"><span class="af-ind"></span><span class="af-tab on"><%- afIcon('key', 16) %> Sign in as <%= rm.short %></span></div>
+    <% } %>
+    <% } %>
+
+    <h2>Welcome back</h2>
+    <p>Sign in to your Shopping Wopping account</p>
+
+    <form action="/auth/login" method="POST" autocomplete="off" data-no-autofill>
+      <input type="hidden" name="redirect" value="<%= redirect %>">
+      <% if (rm) { %><input type="hidden" name="role" value="<%= rm.key %>"><% } %>
+
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="abc@gmail.com" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[a-zA-Z0-9._%+-]+@(gmail\.com|uocmarketplace\.pk)" title="Please enter a valid email ending with @gmail.com (e.g. abc@gmail.com). Typos like .con are not permitted." required>
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <label for="password">Password</label>
+          <a href="/auth/forgot-password" style="font-size:0.8rem;">Forgot password?</a>
+        </div>
+        <div class="password-input-wrapper">
+          <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" autocomplete="off" required>
+          <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('password', this)" title="Show password" aria-label="Show password">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1.4rem; width: 100%;">Sign in<%= rm ? ' as ' + rm.short : '' %></button>
+
+      <% if (!rm || rm.key === 'customer') { %>
+      <div class="af-or">or</div>
+      <a href="/auth/google" class="btn btn-secondary btn-block" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%;">
+        <svg width="18" height="18" viewBox="0 0 48 48">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </a>
+      <% } %>
+    </form>
+
+    <% if (!rm || rm.canRegister) { %>
+    <div class="af-foot">New here? <a href="/auth/register<%= rm ? '?role=' + rm.key : '' %>">Create an account</a></div>
+    <% } else { %>
+    <div class="af-foot"><%= rm.short %> accounts are created by the platform manager.</div>
+    <% } %>
+
+    <% if (typeof showDemoLogins !== 'undefined' && showDemoLogins && rm) { %>
+    <!-- Quick Demo Login for Project Evaluation (hide with SHOW_DEMO_LOGINS=false) -->
+    <div class="af-demo-box">
+      <p>Demo login &middot; password <code>Password@123</code></p>
+      <button type="button" class="btn btn-secondary btn-block" style="width:100%; display:flex; align-items:center; justify-content:center; gap:.5rem;" onclick="fillLogin('<%= rm.demoEmail %>')"><%- afIcon(rm.ic, 17) %> Fill <%= rm.short %> demo account</button>
+    </div>
+    <% } %>
+  </div>
+  </div>
+</div>
+
+<% if (typeof showDemoLogins !== 'undefined' && showDemoLogins) { %>
+<script>
+  function fillLogin(email) {
+    var e = document.getElementById('email'), p = document.getElementById('password');
+    e.removeAttribute('readonly'); p.removeAttribute('readonly');
+    e.value = email; p.value = 'Password@123';
+    markUserFilled(e); markUserFilled(p);
+  }
+</script>
+<% } %>
+
+<%- include('../layouts/footer') %>
