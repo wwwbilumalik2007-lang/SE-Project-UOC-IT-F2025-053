@@ -1,0 +1,7 @@
+node_modules/
+.env
+database/backups/
+database/all_products_backup.csv
+SELLER_LOGINS - Copy.md
+RUN_PRODUCT_RESET.bat
+*.log
